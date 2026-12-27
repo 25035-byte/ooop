@@ -4,12 +4,6 @@
 export const ACADEMIC_YEARS = ['2025-2026', '2026-2027', '2027-2028']
 export const CURRENT_YEAR = '2026-2027'
 
-/** Filières. Enregistrées dans le champ `specialty` des groupes. */
-export const TRACKS = [
-  "Développement des systèmes d'information",
-  'Réseaux, systèmes et sécurité',
-  'Communication numérique et multimédia',
-]
 export const LEVELS = ['L1', 'L2', 'L3', 'M1', 'M2']
 export const GRADES = ['Professeur', 'Maître de conférences', 'Maître assistant', 'Vacataire']
 export const ROOM_TYPES = ['Amphithéâtre', 'Salle de cours', 'Laboratoire']
@@ -52,11 +46,12 @@ export const rooms = [
   id: `r${i + 1}`, name, type, capacity, building, equipment, status, unavailable: [],
 }))
 
+// Tronc commun : les groupes sont définis par niveau, sans spécialité
 export const groups = [
-  ['L1-G1', 0, 'L1', 42], ['L1-G2', 1, 'L1', 40], ['L1-G3', 2, 'L1', 35],
-  ['L2-DSI', 0, 'L2', 38], ['L2-RSS', 1, 'L2', 31], ['L2-CNM', 2, 'L2', 28],
-  ['L3-DSI', 0, 'L3', 34], ['L3-RSS', 1, 'L3', 27],
-].map(([name, s, level, students], i) => ({ id: `g${i + 1}`, name, specialty: TRACKS[s], level, students }))
+  ['L1-G1', 'L1', 42], ['L1-G2', 'L1', 40], ['L1-G3', 'L1', 35],
+  ['L2-G1', 'L2', 38], ['L2-G2', 'L2', 31], ['L2-G3', 'L2', 28],
+  ['L3-G1', 'L3', 34], ['L3-G2', 'L3', 27],
+].map(([name, level, students], i) => ({ id: `g${i + 1}`, name, level, students }))
 
 export const subjects = [
   ['MAT101', 'Algèbre linéaire', 't1', 3], ['MAT102', 'Analyse', 't6', 3],
@@ -138,10 +133,10 @@ export const sessions = [
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString()
 export const buildActivities = () => [
-  ['create', 'Séance « Recherche opérationnelle » ajoutée pour L3-DSI', 18],
+  ['create', 'Séance « Recherche opérationnelle » ajoutée pour L3-G1', 18],
   ['alert', 'Labo Réseaux placé en maintenance', 95],
   ['update', "Disponibilités d'Aïcha Mint Ahmed mises à jour", 210],
-  ['create', 'Groupe L2-CNM créé (28 étudiants)', 1500],
+  ['create', 'Groupe L2-G3 créé (28 étudiants)', 1500],
   ['update', 'Capacité de la Salle 201 ajustée à 36 places', 2980],
 ].map(([type, text, min], i) => ({ id: `a${i}`, type, text, at: ago(min) }))
 

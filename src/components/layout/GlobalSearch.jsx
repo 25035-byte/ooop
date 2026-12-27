@@ -25,7 +25,7 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
       ...pick(navFor(user.role), 3, (p) => p.label, (p) => ({ icon: p.icon, title: p.label, sub: 'Page', to: p.path })),
       ...pick(teachers, 4, (t) => `${t.name} ${t.department}`, (t) => ({ icon: GraduationCap, title: t.name, sub: `Enseignant · ${t.department}`, to: link('/enseignants', t.name) })),
       ...pick(students, 3, (e) => `${e.name} ${e.code}`, (e) => ({ icon: UserRound, title: e.name, sub: `Étudiant · ${G[e.groupId]?.name ?? 'sans groupe'}`, to: link('/etudiants', e.code) })),
-      ...pick(groups, 3, (g) => `${g.name} ${g.specialty}`, (g) => ({ icon: Users, title: g.name, sub: `Groupe · ${g.specialty}`, to: link('/groupes', g.name) })),
+      ...pick(groups, 3, (g) => `${g.name} ${g.level}`, (g) => ({ icon: Users, title: g.name, sub: `Groupe · ${g.level}, tronc commun`, to: link('/groupes', g.name) })),
       ...pick(rooms, 3, (r) => `${r.name} ${r.type}`, (r) => ({ icon: DoorOpen, title: r.name, sub: `Salle · ${r.capacity} places`, to: link('/salles', r.name) })),
       ...pick(subjects, 3, (s) => `${s.name} ${s.code}`, (s) => ({ icon: BookOpen, title: s.name, sub: `Matière · ${s.code}`, to: link('/matieres', s.name) })),
       ...pick(sessions, 4, (s) => `${S[s.subjectId]?.name} ${T[s.teacherId]?.name} ${G[s.groupId]?.name} ${R[s.roomId]?.name}`, (s) => ({ icon: CalendarDays, title: `${S[s.subjectId]?.name} – ${G[s.groupId]?.name}`, sub: `Séance · ${DAYS[s.day]} ${s.slot}`, to: `/emplois-du-temps?seance=${s.id}` })),

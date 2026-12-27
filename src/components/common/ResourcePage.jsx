@@ -17,7 +17,7 @@ import { useToast } from './Toast'
  * Page de gestion CRUD commune : recherche, filtres, tableau, formulaire, suppression confirmée.
  * protect(row, nbSéances) : renvoie la raison qui interdit la suppression, sinon null.
  * summary : texte, ou fonction (lignes affichées) => contenu.
- * renderList : remplace le tableau ; reçoit { rows, filtering, actions, edit, create(valeurs) }.
+ * renderList : remplace le tableau ; reçoit { rows, actions, edit, create(valeurs) }.
  * filters : [{ key, label, options, test(row, value) }]
  */
 export default function ResourcePage({ collection, one, feminine, columns, fields, blank, searchText, filters, onOpen, unique = 'name', extraActions, summary, protect, renderList }) {
@@ -74,7 +74,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
           </div>
           <FilterChips onReset={clear} items={filters.filter((f) => values[f.key]).map((f) => ({ key: f.key, label: optionLabel(f), remove: () => setValues({ ...values, [f.key]: '' }) }))} />
         </div>
-        {renderList && shown.length > 0 ? renderList({ rows: shown, filtering: !!filtering, actions, edit: setEditing, create: (v) => setEditing({ ...blank, ...v }) }) : <DataTable
+        {renderList && shown.length > 0 ? renderList({ rows: shown, actions, edit: setEditing, create: (v) => setEditing({ ...blank, ...v }) }) : <DataTable
           caption={`Liste : ${one}`} resetKey={`${q}|${JSON.stringify(values)}`} columns={columns} rows={shown} onRowClick={onOpen ?? setEditing}
           empty={filtering
             ? { title: 'Aucun résultat', icon: SearchX, text: q.trim() ? `Rien ne correspond à « ${q.trim()} ». Vérifiez l'orthographe ou retirez des filtres.` : 'Aucun élément avec ces filtres.', action: <button type="button" className="btn-outline" onClick={clear}>Réinitialiser les filtres</button> }

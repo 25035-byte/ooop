@@ -13,7 +13,7 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
   const issues = conflicts.bySession[s.id] ?? []
   const t = T[s.teacherId], g = G[s.groupId], r = R[s.roomId]
   const rows = [
-    ['Enseignant', t?.name, t?.department], ['Groupe', g?.name, g && `${g.students} étudiants · ${g.specialty}`],
+    ['Enseignant', t?.name, t?.department], ['Groupe', g?.name, g && `${g.students} étudiants · ${g.level}, tronc commun`],
     ['Salle', r?.name, r && `${r.capacity} places · ${r.building}`], ['Horaire', DAYS[s.day], `${s.slot} · ${slotOf(s.slot).start}–${slotOf(s.slot).end}`],
   ]
   return (

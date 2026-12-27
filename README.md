@@ -59,3 +59,7 @@ Les comptes sont enregistrés dans le navigateur (mots de passe hachés, PBKDF2)
 ## Plages horaires
 
 Les créneaux de la journée (P1 à P5 au départ) se gèrent dans la page « Plages horaires ». Ils sont utilisés par la grille et les formulaires. Une plage utilisée par des séances ne peut pas être supprimée, et deux plages ne peuvent pas se chevaucher.
+
+## Séances réalisées
+
+Dans « Matières », chaque séance de la semaine est notée 1 (le professeur a enseigné) ou 0 (sinon). Les notes sont enregistrées par semaine ; une semaine future ne peut pas être notée.

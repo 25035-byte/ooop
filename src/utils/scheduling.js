@@ -98,8 +98,9 @@ export function subjectHours(subject, sessions) {
   const own = sessions.filter((s) => s.subjectId === subject.id)
   const ids = [...new Set([...subject.groupIds, ...own.map((s) => s.groupId)])]
   const groups = ids.map((id) => ({ id, planned: hoursOf(own.filter((s) => s.groupId === id)), expected: subject.groupIds.includes(id) ? Number(subject.weeklyHours) : 0 }))
+  own.sort((a, b) => a.day - b.day || slotOf(a.slot).start.localeCompare(slotOf(b.slot).start))
   return {
-    count: own.length, groups, planned: hoursOf(own), expected: subject.groupIds.length * Number(subject.weeklyHours),
+    sessions: own, groups, planned: hoursOf(own), expected: subject.groupIds.length * Number(subject.weeklyHours),
     byType: Object.fromEntries(SESSION_TYPES.map((t) => [t, hoursOf(own.filter((s) => s.type === t))])),
   }
 }

@@ -27,6 +27,8 @@ export function DataProvider({ children }) {
   const [year, setYear] = useLocalStorage('year', mock.CURRENT_YEAR)
   const [readIds, setReadIds] = useLocalStorage('read', [])
   const [periods, setPeriods] = useLocalStorage('periods', mock.periods)
+  // Séances réalisées : { "idSéance@lundi": 1 }. Absent = 0.
+  const [realised, setRealised] = useLocalStorage('realised', {})
   // Avant tout calcul ou affichage : horaires à jour pour les fonctions de planning
   useMemo(() => setSlots(periods), [periods])
 
@@ -98,6 +100,12 @@ export function DataProvider({ children }) {
     log('delete', `${LABELS[col]} supprimé${FEMININE.includes(col) ? 'e' : ''} : ${nameOf(col, item)}`)
   }
 
+  const isRealised = (sessionId, week) => (realised[`${sessionId}@${week}`] ? 1 : 0)
+  const setSessionRealised = (sessionId, week, value) => {
+    if (!canEdit) return
+    setRealised((r) => { const next = { ...r }; if (value) next[`${sessionId}@${week}`] = 1; else delete next[`${sessionId}@${week}`]; return next })
+  }
+
   const notifications = useMemo(() => {
     const out = []
     const mine = (c) => canEdit || c.ids.some((id) => sessions.find((s) => s.id === id)?.teacherId === user.teacherId)
@@ -113,13 +121,13 @@ export function DataProvider({ children }) {
     clearStorage()
     setTeachers(mock.teachers); setRooms(mock.rooms); setSubjects(mock.subjects); setGroups(mock.groups); setStudents(mock.students)
     setSessions(mock.sessions); setActivities(mock.buildActivities())
-    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods)
+    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({})
   }
 
   return (
     <Ctx.Provider value={{
       teachers, rooms, subjects, groups, students, periods, sessions, ...maps, maps, conflicts, activities,
-      canEdit, year, setYear, notifications, markRead, save, remove, usage, reset,
+      canEdit, year, setYear, notifications, markRead, save, remove, usage, reset, realised, isRealised, setSessionRealised,
     }}>
       {children}
     </Ctx.Provider>

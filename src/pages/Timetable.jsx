@@ -12,6 +12,7 @@ import TeacherProfile from '../components/teachers/TeacherProfile'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useActionParam } from '../hooks/useActionParam'
+import { useSessionState } from '../hooks/useSessionState'
 import { IS_PREVIEW } from '../utils/env'
 import { DAYS, SLOTS, matches, plural, slotKey, slotLabel } from '../utils/scheduling'
 
@@ -30,7 +31,9 @@ function TimetableView({ own }) {
   const { sessions, groups, conflicts, S, T, G, R, year, periods } = data
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useState(own ? base : { ...NO_FILTERS, groupId: groups[0]?.id ?? '' })
+  const [filters, setFilters] = useSessionState('planning', own ? base : { ...NO_FILTERS, groupId: groups[0]?.id ?? '' }, (v) => (own ? base : {
+    ...NO_FILTERS, ...v, groupId: G[v.groupId] ? v.groupId : '', teacherId: T[v.teacherId] ? v.teacherId : '', roomId: R[v.roomId] ? v.roomId : '', subjectId: S[v.subjectId] ? v.subjectId : '',
+  }))
   const [editing, setEditing] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [listing, setListing] = useState(null)

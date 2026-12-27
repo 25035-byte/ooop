@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { HashRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { MapPinOff } from 'lucide-react'
 import { ToastProvider } from './components/common/Toast'
 import { EmptyState } from './components/common/ui'
@@ -19,8 +19,10 @@ const Timetable = lazy(() => import('./pages/Timetable'))
 const Accounts = lazy(() => import('./pages/Accounts'))
 const Periods = lazy(() => import('./pages/Periods'))
 
-// HashRouter : aucune règle de réécriture à configurer chez l'hébergeur.
-const Router = IS_PREVIEW ? MemoryRouter : HashRouter
+// Adresses directes (/emplois-du-temps) : vercel.json renvoie toutes les pages vers index.html.
+const Router = IS_PREVIEW ? MemoryRouter : BrowserRouter
+// Anciens liens en /#/page
+if (!IS_PREVIEW && location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))
 
 /** Rien n'est affiché de l'application sans connexion. */
 function Gate({ children }) {

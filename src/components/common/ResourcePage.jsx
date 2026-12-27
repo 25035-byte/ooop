@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Pencil, Plus, SearchX, Trash2 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useActionParam } from '../../hooks/useActionParam'
+import { useSessionState } from '../../hooks/useSessionState'
 import { matches, normalize, plural } from '../../utils/scheduling'
 import ConfirmDialog from './ConfirmDialog'
 import DataTable from './DataTable'
@@ -22,14 +23,16 @@ export default function ResourcePage({ collection, one, feminine, columns, field
   const toast = useToast()
   const rows = data[collection]
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState(params.get('q') ?? '')
-  const [values, setValues] = useState({})
+  const [q, setQ] = useSessionState(`${collection}:q`, '')
+  // Un filtre mémorisé dont l'option n'existe plus est ignoré
+  const known = (saved) => Object.fromEntries(filters.map((f) => [f.key, f.options.some((o) => String(o?.value ?? o) === saved[f.key]) ? saved[f.key] : '']))
+  const [values, setValues] = useSessionState(`${collection}:filtres`, {}, known)
   const [editing, setEditing] = useState(null)
   const [showFilters, setShowFilters] = useState(false) // panneau du téléphone
   const [deleting, setDeleting] = useState(null)
   const e = feminine ? 'e' : ''
 
-  useEffect(() => { if (params.has('q')) setQ(params.get('q')) }, [params])
+  useEffect(() => { if (params.has('q')) { setQ(params.get('q')); setValues({}) } }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
   useActionParam('nouveau', () => setEditing(blank))
 
   const search = (v) => { setQ(v); if (params.has('q')) setParams({}, { replace: true }) }

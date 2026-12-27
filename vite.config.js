@@ -7,7 +7,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 export default defineConfig(({ mode }) => {
   const single = mode === 'apercu'
   return {
-    base: './',
+    base: single ? './' : '/',
     plugins: [react(), tailwindcss(), ...(single ? [viteSingleFile()] : [])],
     build: { ...(single && { assetsInlineLimit: 1e8 }), outDir: single ? 'dist-apercu' : 'dist', chunkSizeWarningLimit: 700 },
   }

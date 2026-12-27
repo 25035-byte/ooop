@@ -38,7 +38,7 @@ export function Segmented({ value, onChange, options, label }) {
     <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-300 bg-surface p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-          className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 transition-colors text-sm font-medium pointer-coarse:h-10 ${value === o.value ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+          className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 transition-colors text-sm font-medium pointer-coarse:h-11 ${value === o.value ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
           {o.dot && <span className={`size-2 rounded-full ${o.dot}`} />}{o.label}
         </button>
       ))}

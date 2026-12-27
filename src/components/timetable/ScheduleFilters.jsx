@@ -27,8 +27,8 @@ export default function ScheduleFilters({ value, onChange, count }) {
 
   return (
     <div className="no-print panel flex flex-col gap-3 p-3 sm:p-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 md:grid-cols-2 lg:grid-cols-5">
-        <SearchBar value={value.q} onChange={set('q')} placeholder="Rechercher…" label="Rechercher une séance" className="col-span-2 lg:col-span-1" />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 md:grid-cols-2 xl:grid-cols-5">
+        <SearchBar value={value.q} onChange={set('q')} placeholder="Rechercher…" label="Rechercher une séance" className="col-span-2 xl:col-span-1" />
         {selects.map(([k, label, all, list]) => (
           <select key={k} aria-label={`Filtrer par ${label.toLowerCase()}`} value={value[k]} onChange={(e) => set(k)(e.target.value)} className={`field ${k === 'groupId' ? '' : 'max-md:hidden'} ${value[k] ? 'border-secondary bg-violet-50 font-medium' : ''}`}>{options(all, list)}</select>
         ))}

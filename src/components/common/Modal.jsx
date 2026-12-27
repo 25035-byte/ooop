@@ -8,8 +8,9 @@ const SM_WIDTHS = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }
  */
 export default function Modal({ title, subtitle, onClose, children, footer, size = 'md', side = false, dirty = false }) {
   const [asking, setAsking] = useState(false)
-  // Une saisie en cours n'est jamais perdue par un clic à côté
-  const close = () => (dirty && !asking ? setAsking(true) : dirty ? undefined : onClose())
+  // Saisie en cours : le premier essai demande confirmation, un second Échap ferme
+  const close = () => (dirty && !asking ? setAsking(true) : onClose())
+  const outside = () => (dirty ? setAsking(true) : onClose())
   const ref = useRef(null)
   const titleId = useId()
   useEffect(() => {
@@ -26,9 +27,9 @@ export default function Modal({ title, subtitle, onClose, children, footer, size
       onClose={(e) => {
         // Fermeture forcée par le navigateur (deuxième Échap)
         if (e.target !== ref.current || ref.current.open) return
-        if (dirty) { ref.current.showModal(); setAsking(true) } else onClose()
+        if (dirty && !asking) { ref.current.showModal(); setAsking(true) } else onClose()
       }}
-      onMouseDown={(e) => e.target === ref.current && close()}
+      onMouseDown={(e) => e.target === ref.current && outside()}
       className={`${side ? 'side my-0 ml-auto mr-0 h-dvh max-h-none w-full max-w-md' : `sheet m-auto w-full max-sm:mb-0 max-sm:max-w-none max-sm:rounded-t-2xl sm:w-[calc(100%-2rem)] ${SM_WIDTHS[size]} max-h-[calc(100dvh-2rem)] sm:rounded-2xl`} bg-surface p-0 text-ink outline-none shadow-xl backdrop:bg-black/50`}
     >
       <div className={`flex flex-col ${side ? 'h-full' : 'max-h-[calc(100dvh-2rem)]'}`}>

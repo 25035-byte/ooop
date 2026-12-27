@@ -14,7 +14,7 @@ npm run build    # version de production dans dist/
 npm run preview  # tester la version de production
 ```
 
-Déploiement (Vercel, Netlify, GitHub Pages…) : commande `npm run build`, dossier `dist`. Aucune règle de réécriture n'est nécessaire, le routage utilise `HashRouter`.
+Déploiement (Vercel, Netlify, GitHub Pages…) : commande `npm run build`, dossier `dist`. `vercel.json` renvoie toutes les adresses vers `index.html`, pour que les liens directs (`/emplois-du-temps`) fonctionnent. Chez un autre hébergeur, ajoutez la même règle.
 
 ## Technologies
 

@@ -19,7 +19,7 @@ export default function Dashboard() {
     <div className="space-y-3 sm:space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard icon={UserCheck} label="Enseignants" value={teachers.length} detail={plural(new Set(teachers.map((t) => t.department)).size, 'département')} to="/enseignants" />
-        <StatCard icon={GraduationCap} tone="blue" label="Étudiants" value={students.length} detail="Inscrits toutes filières" to="/etudiants" />
+        <StatCard icon={GraduationCap} tone="blue" label="Étudiants" value={students.length} detail="Toutes filières" to="/etudiants" />
         <StatCard icon={Building2} tone="green" label="Salles & Labos" value={rooms.length} detail={plural(rooms.filter((r) => r.type === 'Laboratoire').length, 'laboratoire')} to="/salles" />
         <StatCard icon={CalendarDays} label="Séances planifiées" value={sessions.length} detail={`${fmt(hoursOf(sessions), 0)} h par semaine`} to="/emplois-du-temps" />
         <StatCard icon={CalendarCheck} tone="green" label="Salles disponibles" value={open.length - busy} detail={when} to="/salles" />

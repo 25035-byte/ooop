@@ -10,6 +10,7 @@ import { useToast } from '../components/common/Toast'
 import { Badge } from '../components/common/ui'
 import { ROLES, useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
+import { useSessionState } from '../hooks/useSessionState'
 import { useActionParam } from '../hooks/useActionParam'
 import { PASSWORD_RULE, randomPassword } from '../utils/password'
 import { matches } from '../utils/scheduling'
@@ -87,8 +88,8 @@ export default function Accounts() {
   const { user, accounts, setActive, removeAccount, isLastAdmin } = useAuth()
   const { T } = useData()
   const toast = useToast()
-  const [q, setQ] = useState('')
-  const [role, setRole] = useState('')
+  const [q, setQ] = useSessionState('comptes:q', '')
+  const [role, setRole] = useSessionState('comptes:role', '')
   const [editing, setEditing] = useState(null)
   const [created, setCreated] = useState(null)
   const [deleting, setDeleting] = useState(null)

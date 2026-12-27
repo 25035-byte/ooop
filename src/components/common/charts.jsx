@@ -45,11 +45,12 @@ export function TeacherLoadChart({ data, ...rest }) {
   const rows = [...data].sort((a, b) => b.value - a.value)
   return (
     <ChartCard title="Charge horaire des enseignants" subtitle="Heures planifiées par semaine sur le maximum autorisé" table={{ head: ['Enseignant', 'Planifié', 'Maximum'], rows: rows.map((r) => [r.name, `${fmt(r.value)} h`, `${fmt(r.max)} h`]) }} {...rest}>
-      <ul className="max-h-72 space-y-2 overflow-y-auto">
+      <ul className="max-h-80 space-y-3 overflow-y-auto">
         {rows.map((r) => (
-          <li key={r.id} className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-sm">
-            <span className="truncate" title={r.name}>{r.name}</span><Meter value={r.value} max={r.max} over={r.value > r.max} label={`Charge de ${r.name}`} />
+          <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+            <span>{r.name}</span>
             <span className="whitespace-nowrap text-right tabular-nums text-muted"><strong className={r.value > r.max ? 'text-danger' : 'text-ink'}>{fmt(r.value)} h</strong> / {fmt(r.max)} h</span>
+            <span className="col-span-2"><Meter value={r.value} max={r.max} over={r.value > r.max} label={`Charge de ${r.name}`} /></span>
           </li>
         ))}
       </ul>

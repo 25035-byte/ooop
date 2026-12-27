@@ -4,7 +4,7 @@ import ScheduleCell from './ScheduleCell'
 
 const Time = ({ s, stacked }) => <><span className="block text-[17px] font-bold">{s.id}</span><span className="block text-sm font-normal tabular-nums text-muted">{s.start}{stacked ? <br /> : '–'}{s.end}</span></>
 
-/** Grille hebdomadaire : tableau à partir de la tablette, vue par jour sur mobile. */
+/** Grille hebdomadaire : tableau si la place suffit, sinon vue par jour (téléphone, tablette). */
 export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
   const days = DAYS.map((name, i) => ({ name, i }))
   const today = (new Date().getDay() + 6) % 7
@@ -34,9 +34,9 @@ export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
   const dimmed = (c) => filter !== 'all' && c.status !== filter
 
   return (
-    <>
-      <div className="print-grid panel hidden overflow-x-auto md:block print:block">
-        <table className="w-full min-w-[1000px] table-fixed border-separate border-spacing-0">
+    <div className="@container">
+      <div className="print-grid panel hidden overflow-x-auto @min-[940px]:block print:block">
+        <table className="w-full min-w-[900px] table-fixed border-separate border-spacing-0">
           <caption className="sr-only">Emploi du temps hebdomadaire</caption>
           <thead><tr>
             <th scope="col" className="sticky left-0 z-10 w-20 border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold">Créneau</th>
@@ -53,16 +53,16 @@ export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
         </table>
       </div>
 
-      <div className="panel md:hidden print:hidden" onTouchStart={start} onTouchEnd={end}>
-        <div role="tablist" aria-label="Jour" className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 grid auto-cols-fr grid-flow-col rounded-t-2xl border-b border-line bg-surface">
+      <div className="panel @min-[940px]:hidden print:hidden" onTouchStart={start} onTouchEnd={end}>
+        <div role="tablist" aria-label="Jour" className="sticky top-[calc(4rem+env(safe-area-inset-top))] sm:top-[84px] z-10 grid auto-cols-fr grid-flow-col rounded-t-2xl border-b border-line bg-surface">
           {days.map((d) => (
-            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} onClick={() => setDay(d.i)} className={`flex h-14 flex-col items-center justify-center gap-1 border-b-2 text-base font-semibold transition-colors ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}>{d.name.slice(0, 3)}<span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
+            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} onClick={() => setDay(d.i)} className={`flex h-14 flex-col items-center justify-center gap-1 border-b-2 text-base font-semibold transition-colors ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}><span className="@min-[620px]:hidden">{d.name.slice(0, 3)}</span><span className="hidden @min-[620px]:inline">{d.name}</span><span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
           ))}
         </div>
         <ul key={day} className="page-in divide-y divide-line">
           {SLOTS.map((s) => { const c = cells[slotKey(day, s.id)]; return <li key={s.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-3 p-3"><div className="pt-1"><Time s={s} stacked /></div><ScheduleCell cell={c} dimmed={dimmed(c)} {...handlers} /></li> })}
         </ul>
       </div>
-    </>
+    </div>
   )
 }

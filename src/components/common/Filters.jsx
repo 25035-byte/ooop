@@ -32,9 +32,9 @@ export function FilterChips({ items, onReset }) {
   return (
     <ul aria-label="Filtres actifs" className="flex flex-wrap items-center gap-2">
       {items.map((i) => (
-        <li key={i.key}><button type="button" onClick={i.remove} aria-label={`Retirer le filtre ${i.label}`} className="inline-flex h-8 max-w-64 items-center gap-1.5 rounded-full bg-violet-100 pl-3 pr-2 text-sm font-medium text-violet-800 transition-colors hover:bg-violet-200 pointer-coarse:h-10"><span className="truncate">{i.label}</span><X size={14} className="shrink-0" /></button></li>
+        <li key={i.key}><button type="button" onClick={i.remove} aria-label={`Retirer le filtre ${i.label}`} className="inline-flex h-8 max-w-64 items-center gap-1.5 rounded-full bg-violet-100 pl-3 pr-2 text-sm font-medium text-violet-800 transition-colors hover:bg-violet-200 pointer-coarse:h-11"><span className="truncate">{i.label}</span><X size={14} className="shrink-0" /></button></li>
       ))}
-      <li><button type="button" className="px-2 py-1.5 text-sm font-medium text-secondary hover:underline pointer-coarse:py-2.5" onClick={onReset}>Tout effacer</button></li>
+      <li><button type="button" className="px-2 min-h-9 text-sm font-medium text-secondary hover:underline pointer-coarse:min-h-11" onClick={onReset}>Tout effacer</button></li>
     </ul>
   )
 }

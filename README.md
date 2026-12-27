@@ -64,6 +64,8 @@ Les créneaux de la journée (P1 à P5 au départ) se gèrent dans la page « Pl
 
 Les groupes sont rangés par niveau (L1, L2, L3…). Chaque niveau est un tronc commun : ses groupes G1, G2, G3 ne dépendent d'aucune spécialité.
 
+Une matière est soit du **tronc commun**, soit d'une **spécialité** (liste `SPECIALTIES` dans `data/mockData.js`).
+
 ## Séances réalisées
 
 Dans « Matières », le professeur note chacune de ses séances de la semaine : 1 s'il a enseigné, 0 sinon. L'administrateur et la scolarité consultent le résultat. Les notes sont enregistrées par semaine ; une semaine future ne peut pas être notée.

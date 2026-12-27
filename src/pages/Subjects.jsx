@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Clock } from 'lucide-react'
 import ResourcePage from '../components/common/ResourcePage'
 import { Badge } from '../components/common/ui'
+import { BLANK_SUBJECT, TRACK_OPTIONS, isCommon, subjectFields } from '../components/subjects/fields'
 import SubjectHours, { HoursStatus, TypeHours } from '../components/subjects/SubjectHours'
 import { RealisedMarks, WeekNav } from '../components/subjects/Realised'
 import { useData } from '../context/DataContext'
@@ -35,17 +36,12 @@ export default function Subjects() {
   return <>
     <ResourcePage
       collection="subjects" one="matière" feminine unique="code" onOpen={setViewing} summary={totals}
-      searchText={(s) => `${s.code} ${s.name} ${T[s.teacherId]?.name ?? ''} ${names(s).join(' ')}`}
-      filters={[{ key: 'group', label: 'Groupe', options: groupOptions, test: (s, v) => s.groupIds.includes(v) }, { key: 'teacher', label: 'Enseignant', options, test: (s, v) => s.teacherId === v }, { key: 'prefix', label: 'Domaine', options: [...new Set(subjects.map((s) => s.code.replace(/\d+/g, '')))].sort(), test: (s, v) => s.code.startsWith(v) }]}
-      blank={{ code: '', name: '', teacherId: '', weeklyHours: 3, groupIds: [] }}
-      fields={[
-        { name: 'code', label: 'Code', required: true, placeholder: 'INF101' }, { name: 'name', label: 'Intitulé', required: true },
-        { name: 'teacherId', label: 'Enseignant', type: 'select', required: true, options },
-        { name: 'weeklyHours', label: 'Heures par semaine et par groupe', type: 'number', required: true, min: 0.5, rules: { min: { value: 0.5, message: 'Minimum 0,5 h' }, max: { value: 20, message: 'Maximum 20 h' } } },
-        { name: 'groupIds', label: 'Groupes associés', type: 'checkboxes', options: groupOptions, full: true },
-      ]}
+      searchText={(s) => `${s.code} ${s.name} ${T[s.teacherId]?.name ?? ''} ${names(s).join(' ')} ${isCommon(s) ? 'tronc commun' : `spécialité ${s.track}`}`}
+      filters={[{ key: 'track', label: 'Type', options: [TRACK_OPTIONS[0], { value: 'specialite', label: 'Toutes les spécialités' }, ...TRACK_OPTIONS.slice(1)], test: (s, v) => (v === 'specialite' ? !isCommon(s) : s.track === v) }, { key: 'group', label: 'Groupe', options: groupOptions, test: (s, v) => s.groupIds.includes(v) }, { key: 'teacher', label: 'Enseignant', options, test: (s, v) => s.teacherId === v }]}
+      blank={BLANK_SUBJECT}
+      fields={subjectFields({ teachers, groups })}
       columns={[
-        { key: 'name', label: 'Matière', render: (s) => <><span className="block font-medium">{s.name}</span><span className="mt-1 block"><Badge tone="blue">{s.code}</Badge></span></> },
+        { key: 'name', label: 'Matière', render: (s) => <><span className="block font-medium">{s.name}</span><span className="mt-1 flex flex-wrap gap-1"><Badge tone="blue">{s.code}</Badge>{isCommon(s) ? <Badge>Tronc commun</Badge> : <Badge tone="green">Spécialité</Badge>}</span></> },
         { key: 'teacher', label: 'Enseignant', sort: (s) => T[s.teacherId]?.name ?? '', render: (s) => T[s.teacherId]?.name ?? <Badge tone="orange">Non attribuée</Badge> },
         { key: 'groups', label: 'Groupes', sort: (s) => names(s).length, render: (s) => (names(s).length ? <div className="flex max-w-56 flex-wrap gap-1">{names(s).map((n) => <Badge key={n}>{n}</Badge>)}</div> : '—') },
         { key: 'weeklyHours', label: 'Heures / groupe', render: (s) => fmtH(s.weeklyHours) },

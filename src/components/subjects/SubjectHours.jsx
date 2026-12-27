@@ -1,5 +1,6 @@
 import { useData } from '../../context/DataContext'
 import { fmtH, hoursOf, subjectHours } from '../../utils/scheduling'
+import { isCommon } from './fields'
 import { SessionMarks, WeekNav } from './Realised'
 import Modal from '../common/Modal'
 import { Badge, Meter } from '../common/ui'
@@ -22,7 +23,7 @@ export default function SubjectHours({ id, week, onClose }) {
   const list = h.sessions
   const done = list.filter((x) => isRealised(x.id, week.key))
   return (
-    <Modal title={s.name} subtitle={`${s.code} · ${T[s.teacherId]?.name ?? 'Non attribuée'}`} onClose={onClose}
+    <Modal title={s.name} subtitle={`${s.code} · ${isCommon(s) ? 'Tronc commun' : `Spécialité ${s.track}`} · ${T[s.teacherId]?.name ?? 'Non attribuée'}`} onClose={onClose}
       footer={<button type="button" className="btn-primary" onClick={onClose}>Fermer</button>}>
       <div className="space-y-6">
         <dl className="grid grid-cols-3 gap-2">

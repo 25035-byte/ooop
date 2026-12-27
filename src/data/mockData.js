@@ -4,6 +4,9 @@
 export const ACADEMIC_YEARS = ['2025-2026', '2026-2027', '2027-2028']
 export const CURRENT_YEAR = '2026-2027'
 
+export const SPECIALTIES = ["Développement des systèmes d'information", 'Réseaux, systèmes et sécurité', 'Communication numérique et multimédia']
+/** Matières de spécialité ; toutes les autres sont en tronc commun. */
+const SPECIALTY_OF = { INF202: 0, INF301: 0, RES201: 1, RES301: 1, MUL201: 2 }
 export const LEVELS = ['L1', 'L2', 'L3', 'M1', 'M2']
 export const GRADES = ['Professeur', 'Maître de conférences', 'Maître assistant', 'Vacataire']
 export const ROOM_TYPES = ['Amphithéâtre', 'Salle de cours', 'Laboratoire']
@@ -61,7 +64,7 @@ export const subjects = [
   ['RES201', 'Réseaux informatiques', 't9', 4.5], ['MUL201', 'Design graphique', 't7', 3],
   ['MAT301', 'Recherche opérationnelle', 't1', 4.5], ['INF301', 'Génie logiciel', 't2', 3],
   ['RES301', 'Sécurité des systèmes', 't5', 4.5], ['GES301', 'Gestion de projet', 't10', 1.5],
-].map(([code, name, teacherId, weeklyHours], i) => ({ id: `s${i + 1}`, code, name, teacherId, weeklyHours }))
+].map(([code, name, teacherId, weeklyHours], i) => ({ id: `s${i + 1}`, code, name, teacherId, weeklyHours, track: SPECIALTIES[SPECIALTY_OF[code]] ?? 'commun' }))
 
 // Programme : pour chaque groupe, [index matière, type de séance]
 const L1 = [[0, 'Cours'], [0, 'TD'], [1, 'Cours'], [2, 'Cours'], [2, 'TP'], [3, 'Cours'], [4, 'TD']]

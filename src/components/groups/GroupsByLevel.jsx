@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { LEVELS } from '../../data/mockData'
+import { isCommon } from '../subjects/fields'
+import AddSubjectModal from './AddSubjectModal'
 import { plural } from '../../utils/scheduling'
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true })
@@ -12,15 +15,45 @@ const nextName = (level, groups) => {
   return `${level}-G${n}`
 }
 
-/** Groupes rangés par niveau. Chaque niveau est un tronc commun : ses groupes ne dépendent d'aucune spécialité. */
+function SubjectList({ title, empty, items, all, onAdd }) {
+  // Spécialités regroupées sous leur nom ; une seule partie sans nom pour le tronc commun
+  const parts = [...new Set(items.map((x) => x.s.track))]
+  return (
+    <section aria-label={title}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">{title}</h3>
+        <button type="button" className="btn -mr-2 px-2! text-secondary hover:bg-violet-100" aria-label={`Ajouter : ${title.toLowerCase()}, ${all[0]?.level}`} onClick={onAdd}><Plus size={16} />Matière</button>
+      </div>
+      {!items.length && <p className="text-sm text-muted">{empty}</p>}
+      {parts.map((track) => {
+        const list = items.filter((x) => x.s.track === track), common = isCommon(list[0].s)
+        return (
+          <div key={track} className="mt-1.5">
+            {!common && <h4 className="mb-1 text-sm text-muted">{track}</h4>}
+            <ul className="flex flex-wrap gap-2">
+              {list.map(({ s, in: groups }) => (
+                <li key={s.id}><Link to={`/matieres?q=${encodeURIComponent(s.code)}`} className={`inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-lg px-2.5 py-1 text-sm pointer-coarse:min-h-11 ${common ? 'bg-violet-50 hover:bg-violet-100' : 'bg-green-50 hover:bg-green-100'}`}>
+                  <span className="font-medium">{s.name}</span>{groups.length < all.length && <span className="text-muted">({groups.map((g) => g.name.replace(`${g.level}-`, '')).join(', ')})</span>}
+                </Link></li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+/** Groupes de tronc commun rangés par niveau, avec les matières communes et celles de spécialité. */
 export default function GroupsByLevel({ rows, groups, subjects, actions, edit, create, details }) {
+  const [adding, setAdding] = useState(null)
   return (
     <div className="divide-y divide-line">
       {LEVELS.filter((l) => rows.some((g) => g.level === l)).map((level) => {
         const shown = rows.filter((g) => g.level === level).sort(byName)
         const all = groups.filter((g) => g.level === level).sort(byName)
         // Matières du niveau ; les groupes sont précisés quand elles ne concernent pas tout le niveau
-        const common = subjects.map((s) => ({ s, in: all.filter((g) => s.groupIds.includes(g.id)) })).filter((x) => x.in.length).sort((a, b) => byName(a.s, b.s))
+        const linked = subjects.map((s) => ({ s, in: all.filter((g) => s.groupIds.includes(g.id)) })).filter((x) => x.in.length).sort((a, b) => byName(a.s, b.s))
         return (
           <section key={level} aria-label={`Niveau ${level}`}>
             <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-slate-50 px-4 py-2.5">
@@ -38,21 +71,14 @@ export default function GroupsByLevel({ rows, groups, subjects, actions, edit, c
                 </li>
               ))}
             </ul>
-            <div className="border-t border-line px-4 py-3">
-              <h3 className="mb-2 text-sm font-semibold">Matières du tronc commun</h3>
-              {common.length ? (
-                <ul className="flex flex-wrap gap-2">
-                  {common.map(({ s, in: list }) => (
-                    <li key={s.id}><Link to={`/matieres?q=${encodeURIComponent(s.code)}`} className="inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-lg bg-violet-50 px-2.5 py-1 text-sm hover:bg-violet-100 pointer-coarse:min-h-11">
-                      <span className="font-medium">{s.name}</span>{list.length < all.length && <span className="text-muted">({list.map((g) => g.name.replace(`${level}-`, '')).join(', ')})</span>}
-                    </Link></li>
-                  ))}
-                </ul>
-              ) : <p className="text-sm text-muted">Aucune matière associée à ce niveau.</p>}
+            <div className="grid gap-4 border-t border-line px-4 py-3 lg:grid-cols-2 lg:gap-6">
+              <SubjectList title="Matières du tronc commun" empty="Aucune matière commune à ce niveau." items={linked.filter((x) => isCommon(x.s))} all={all} onAdd={() => setAdding({ level, common: true })} />
+              <SubjectList title="Matières de spécialité" empty="Aucune matière de spécialité à ce niveau." items={linked.filter((x) => !isCommon(x.s))} all={all} onAdd={() => setAdding({ level, common: false })} />
             </div>
           </section>
         )
       })}
+      {adding && <AddSubjectModal {...adding} onClose={() => setAdding(null)} />}
     </div>
   )
 }

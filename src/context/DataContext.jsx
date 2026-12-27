@@ -11,8 +11,11 @@ const LABELS = { teachers: 'Enseignant', students: 'Étudiant', rooms: 'Salle', 
 const REF = { teachers: 'teacherId', rooms: 'roomId', subjects: 'subjectId', groups: 'groupId', periods: 'slot' }
 const FEMININE = ['rooms', 'subjects', 'sessions', 'periods']
 
-// Données enregistrées avant l'ajout des groupes associés
-const withGroups = (list) => list.map((s) => (Array.isArray(s.groupIds) ? s : { ...s, groupIds: mock.subjects.find((m) => m.id === s.id)?.groupIds ?? [] }))
+// Matières enregistrées avant l'ajout des groupes associés, puis du type (tronc commun ou spécialité)
+const upgradeSubjects = (list) => list.map((s) => {
+  const demo = mock.subjects.find((m) => m.id === s.id)
+  return { ...s, groupIds: Array.isArray(s.groupIds) ? s.groupIds : demo?.groupIds ?? [], track: s.track ?? (demo?.code === s.code ? demo.track : 'commun') }
+})
 
 // Groupes enregistrés avant le passage au tronc commun : spécialité retirée, noms d'exemple mis à jour
 const OLD_NAMES = { 'L2-DSI': 'L2-G1', 'L2-RSS': 'L2-G2', 'L2-CNM': 'L2-G3', 'L3-DSI': 'L3-G1', 'L3-RSS': 'L3-G2' }
@@ -26,7 +29,7 @@ export function DataProvider({ children }) {
   const canEdit = user.role !== 'enseignant'
   const [teachers, setTeachers] = useLocalStorage('teachers', mock.teachers)
   const [rooms, setRooms] = useLocalStorage('rooms', mock.rooms)
-  const [subjects, setSubjects] = useLocalStorage('subjects', mock.subjects, withGroups)
+  const [subjects, setSubjects] = useLocalStorage('subjects', mock.subjects, upgradeSubjects)
   const [groups, setGroups] = useLocalStorage('groups', mock.groups, withoutTrack)
   const [students, setStudents] = useLocalStorage('students', mock.students)
   const [allSessions, setSessions] = useLocalStorage('sessions', mock.sessions)

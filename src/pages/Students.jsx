@@ -1,7 +1,7 @@
 import ResourcePage from '../components/common/ResourcePage'
 import { Badge } from '../components/common/ui'
 import { useData } from '../context/DataContext'
-import { LEVELS } from '../data/mockData'
+import { LEVELS, TRACKS } from '../data/mockData'
 
 export default function Students() {
   const { groups, G } = useData()
@@ -12,6 +12,7 @@ export default function Students() {
       searchText={(s) => `${s.name} ${s.code} ${s.email} ${G[s.groupId]?.name ?? ''}`}
       filters={[
         { key: 'group', label: 'Groupe', options, test: (s, v) => s.groupId === v },
+        { key: 'track', label: 'Filière', options: TRACKS, test: (s, v) => G[s.groupId]?.specialty === v },
         { key: 'level', label: 'Niveau', options: LEVELS, test: (s, v) => G[s.groupId]?.level === v },
       ]}
       blank={{ code: '', name: '', email: '', groupId: '' }}
@@ -24,7 +25,7 @@ export default function Students() {
         { key: 'code', label: 'Matricule' },
         { key: 'group', label: 'Groupe', sort: (s) => G[s.groupId]?.name ?? '', render: (s) => (G[s.groupId] ? <Badge tone="blue">{G[s.groupId].name}</Badge> : <Badge tone="orange">Sans groupe</Badge>) },
         { key: 'level', label: 'Niveau', sort: (s) => G[s.groupId]?.level ?? '', render: (s) => G[s.groupId]?.level ?? '—' },
-        { key: 'specialty', label: 'Spécialité', sort: (s) => G[s.groupId]?.specialty ?? '', render: (s) => G[s.groupId]?.specialty ?? '—' },
+        { key: 'specialty', label: 'Filière', sort: (s) => G[s.groupId]?.specialty ?? '', render: (s) => G[s.groupId]?.specialty ?? '—' },
       ]}
     />
   )

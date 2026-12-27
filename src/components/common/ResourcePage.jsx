@@ -17,9 +17,10 @@ import { useToast } from './Toast'
  * Page de gestion CRUD commune : recherche, filtres, tableau, formulaire, suppression confirmée.
  * protect(row, nbSéances) : renvoie la raison qui interdit la suppression, sinon null.
  * summary : texte, ou fonction (lignes affichées) => contenu.
+ * renderList : remplace le tableau ; reçoit { rows, filtering, actions, edit, create(valeurs) }.
  * filters : [{ key, label, options, test(row, value) }]
  */
-export default function ResourcePage({ collection, one, feminine, columns, fields, blank, searchText, filters, onOpen, unique = 'name', extraActions, summary, protect }) {
+export default function ResourcePage({ collection, one, feminine, columns, fields, blank, searchText, filters, onOpen, unique = 'name', extraActions, summary, protect, renderList }) {
   const data = useData()
   const toast = useToast()
   const rows = data[collection]
@@ -46,6 +47,14 @@ export default function ResourcePage({ collection, one, feminine, columns, field
   const used = deleting ? data.usage(collection, deleting.id) : 0
   const locked = deleting && protect?.(deleting, used)
 
+  const actions = (r) => (
+    <>
+      {extraActions?.(r)}
+      <button type="button" className="btn-icon" aria-label={`Modifier ${r.name}`} title="Modifier" onClick={() => setEditing(r)}><Pencil size={16} /></button>
+      <button type="button" className="btn-icon hover:!text-danger" aria-label={`Supprimer ${r.name}`} title="Supprimer" onClick={() => setDeleting(r)}><Trash2 size={16} /></button>
+    </>
+  )
+
   const formFields = fields.map((f) => (f.name !== unique ? f : {
     ...f, rules: { validate: (v) => {
       if (!String(v).trim()) return 'Ce champ est obligatoire'
@@ -65,17 +74,13 @@ export default function ResourcePage({ collection, one, feminine, columns, field
           </div>
           <FilterChips onReset={clear} items={filters.filter((f) => values[f.key]).map((f) => ({ key: f.key, label: optionLabel(f), remove: () => setValues({ ...values, [f.key]: '' }) }))} />
         </div>
-        <DataTable
+        {renderList && shown.length > 0 ? renderList({ rows: shown, filtering: !!filtering, actions, edit: setEditing, create: (v) => setEditing({ ...blank, ...v }) }) : <DataTable
           caption={`Liste : ${one}`} resetKey={`${q}|${JSON.stringify(values)}`} columns={columns} rows={shown} onRowClick={onOpen ?? setEditing}
           empty={filtering
             ? { title: 'Aucun résultat', icon: SearchX, text: q.trim() ? `Rien ne correspond à « ${q.trim()} ». Vérifiez l'orthographe ou retirez des filtres.` : 'Aucun élément avec ces filtres.', action: <button type="button" className="btn-outline" onClick={clear}>Réinitialiser les filtres</button> }
             : { title: `Aucun${e} ${one} pour le moment`, text: 'Commencez par en ajouter.', action: <button type="button" className="btn-primary" onClick={() => setEditing(blank)}><Plus size={16} />Ajouter</button> }}
-          actions={(r) => <>
-            {extraActions?.(r)}
-            <button type="button" className="btn-icon" aria-label={`Modifier ${r.name}`} title="Modifier" onClick={() => setEditing(r)}><Pencil size={16} /></button>
-            <button type="button" className="btn-icon hover:!text-danger" aria-label={`Supprimer ${r.name}`} title="Supprimer" onClick={() => setDeleting(r)}><Trash2 size={16} /></button>
-          </>}
-        />
+          actions={actions}
+        />}
       </section>
 
       {showFilters && (

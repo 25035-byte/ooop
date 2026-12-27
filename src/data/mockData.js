@@ -4,7 +4,8 @@
 export const ACADEMIC_YEARS = ['2025-2026', '2026-2027', '2027-2028']
 export const CURRENT_YEAR = '2026-2027'
 
-export const SPECIALTIES = [
+/** Filières. Enregistrées dans le champ `specialty` des groupes. */
+export const TRACKS = [
   "Développement des systèmes d'information",
   'Réseaux, systèmes et sécurité',
   'Communication numérique et multimédia',
@@ -55,7 +56,7 @@ export const groups = [
   ['L1-G1', 0, 'L1', 42], ['L1-G2', 1, 'L1', 40], ['L1-G3', 2, 'L1', 35],
   ['L2-DSI', 0, 'L2', 38], ['L2-RSS', 1, 'L2', 31], ['L2-CNM', 2, 'L2', 28],
   ['L3-DSI', 0, 'L3', 34], ['L3-RSS', 1, 'L3', 27],
-].map(([name, s, level, students], i) => ({ id: `g${i + 1}`, name, specialty: SPECIALTIES[s], level, students }))
+].map(([name, s, level, students], i) => ({ id: `g${i + 1}`, name, specialty: TRACKS[s], level, students }))
 
 export const subjects = [
   ['MAT101', 'Algèbre linéaire', 't1', 3], ['MAT102', 'Analyse', 't6', 3],

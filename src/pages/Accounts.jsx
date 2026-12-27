@@ -1,0 +1,123 @@
+import { useEffect, useId, useState } from 'react'
+import { FormProvider, useForm } from 'react-hook-form'
+import { Check, Copy, KeyRound, Pencil, Trash2, UserCheck, UserX } from 'lucide-react'
+import ConfirmDialog from '../components/common/ConfirmDialog'
+import DataTable from '../components/common/DataTable'
+import FormField from '../components/common/FormField'
+import Modal from '../components/common/Modal'
+import SearchBar from '../components/common/SearchBar'
+import { useToast } from '../components/common/Toast'
+import { Badge } from '../components/common/ui'
+import { ROLES, useAuth } from '../context/AuthContext'
+import { useData } from '../context/DataContext'
+import { useActionParam } from '../hooks/useActionParam'
+import { PASSWORD_RULE, randomPassword } from '../utils/password'
+import { normalize } from '../utils/scheduling'
+
+function AccountForm({ account, onClose, onCreated }) {
+  const { user, accounts, saveAccount, emailTaken, isLastAdmin } = useAuth()
+  const { teachers } = useData()
+  const toast = useToast()
+  const id = useId()
+  const isNew = !account.id
+  const [reset, setReset] = useState(isNew || !!account.reset)
+  const form = useForm({ defaultValues: { name: '', email: '', role: '', teacherId: '', ...account, password: isNew || account.reset ? randomPassword() : '' } })
+  const role = form.watch('role')
+  const lockedRole = !isNew && (account.id === user.id || isLastAdmin(account.id))
+  const free = teachers.filter((t) => t.id === account.teacherId || !accounts.some((a) => a.teacherId === t.id))
+
+  // Choisir l'enseignant remplit son nom et son e-mail
+  useEffect(() => {
+    const sub = form.watch((v, { name }) => {
+      const t = name === 'teacherId' && teachers.find((x) => x.id === v.teacherId)
+      if (t) { form.setValue('name', t.name, { shouldValidate: true }); form.setValue('email', t.email, { shouldValidate: true }) }
+    })
+    return () => sub.unsubscribe()
+  }, [form, teachers])
+
+  const submit = async (v) => {
+    const data = { ...v, id: account.id, role: lockedRole ? account.role : v.role, password: reset ? v.password : '' }
+    await saveAccount(data)
+    onClose()
+    if (reset) onCreated({ name: v.name, email: v.email.trim().toLowerCase(), password: v.password })
+    else toast(`Compte de ${v.name} modifié`)
+  }
+  return (
+    <Modal title={isNew ? 'Nouveau compte' : `Compte de ${account.name}`} onClose={onClose} footer={<>
+      <button type="button" className="btn-outline" onClick={onClose}>Annuler</button>
+      <button type="submit" form={id} disabled={form.formState.isSubmitting} className="btn-primary">{isNew ? 'Créer le compte' : 'Enregistrer'}</button>
+    </>}>
+      <FormProvider {...form}>
+        <form id={id} noValidate onSubmit={form.handleSubmit(submit)} className="grid grid-cols-2 gap-4">
+          {lockedRole ? <p className="col-span-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-700">Rôle : <strong>{ROLES[account.role].label}</strong> (non modifiable ici)</p>
+            : <FormField full name="role" label="Rôle" type="select" required options={Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label }))} hint={ROLES[role]?.text} />}
+          {role === 'enseignant' && <FormField full name="teacherId" label="Enseignant concerné" type="select" required options={free.map((t) => ({ value: t.id, label: `${t.name} · ${t.department}` }))} hint="Le compte affichera son emploi du temps" />}
+          <FormField name="name" label="Nom complet" required autoComplete="off" />
+          <FormField name="email" label="E-mail de connexion" type="email" required autoComplete="off" rules={{ validate: (v) => !emailTaken(v, account.id) || 'Un compte utilise déjà cet e-mail' }} />
+          {reset ? <div className="col-span-2">
+            <FormField full name="password" label="Mot de passe provisoire" required autoComplete="off" rules={PASSWORD_RULE} hint="La personne devra le changer à sa première connexion" />
+            <button type="button" className="mt-1 py-1 text-[13px] font-medium text-secondary hover:underline" onClick={() => form.setValue('password', randomPassword(), { shouldValidate: true })}>En proposer un autre</button>
+          </div> : account.id !== user.id && <button type="button" className="btn-outline col-span-2" onClick={() => { form.setValue('password', randomPassword()); setReset(true) }}><KeyRound size={16} />Donner un nouveau mot de passe</button>}
+        </form>
+      </FormProvider>
+    </Modal>
+  )
+}
+
+/** Identifiants à transmettre : le mot de passe n'est plus consultable ensuite. */
+function Credentials({ data, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`OptiPlan\nE-mail : ${data.email}\nMot de passe provisoire : ${data.password}`); setCopied(true) } catch { setCopied(false) }
+  }
+  return (
+    <Modal size="sm" title={`Accès de ${data.name}`} subtitle="Transmettez ces identifiants. Le mot de passe ne sera plus affiché." onClose={onClose} footer={<>
+      <button type="button" className="btn-outline" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? 'Copié' : 'Copier'}</button>
+      <button type="button" className="btn-primary" onClick={onClose}>Terminé</button>
+    </>}>
+      <dl className="grid gap-3 select-text">
+        <div><dt className="text-[13px] text-muted">E-mail</dt><dd className="break-all font-medium">{data.email}</dd></div>
+        <div><dt className="text-[13px] text-muted">Mot de passe provisoire</dt><dd className="text-lg font-bold tracking-wide" data-testid="password">{data.password}</dd></div>
+      </dl>
+    </Modal>
+  )
+}
+
+export default function Accounts() {
+  const { user, accounts, setActive, removeAccount, isLastAdmin } = useAuth()
+  const { T } = useData()
+  const toast = useToast()
+  const [q, setQ] = useState('')
+  const [role, setRole] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [created, setCreated] = useState(null)
+  const [deleting, setDeleting] = useState(null)
+  useActionParam('nouveau', () => setEditing({}))
+
+  const shown = accounts.filter((a) => (!role || a.role === role) && normalize(`${a.name} ${a.email} ${ROLES[a.role].label}`).includes(normalize(q.trim())))
+  const fixed = (a) => a.id === user.id || isLastAdmin(a.id)
+  const status = (a) => (!a.active ? ['Désactivé', 'gray'] : a.temporary ? ['Mot de passe provisoire', 'orange'] : ['Actif', 'green'])
+  return (
+    <section className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <SearchBar value={q} onChange={setQ} placeholder="Rechercher un compte" className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+        <select aria-label="Rôle" value={role} onChange={(e) => setRole(e.target.value)} className="field w-36! sm:w-44!"><option value="">Tous les rôles</option>{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select>
+      </div>
+      <DataTable caption="Comptes" rows={shown} onRowClick={setEditing} empty={{ title: 'Aucun compte trouvé', text: 'Modifiez la recherche ou le rôle.' }}
+        columns={[
+          { key: 'name', label: 'Compte', render: (a) => <><span className="block font-medium">{a.name}{a.id === user.id && ' (vous)'}</span><span className="block text-[13px] text-muted">{a.email}</span></> },
+          { key: 'role', label: 'Rôle', render: (a) => <Badge tone={ROLES[a.role].tone}>{ROLES[a.role].label}</Badge> },
+          { key: 'teacher', label: 'Enseignant relié', sort: (a) => T[a.teacherId]?.name ?? '', render: (a) => (a.role !== 'enseignant' ? '—' : T[a.teacherId]?.name ?? <Badge tone="red">Fiche supprimée</Badge>) },
+          { key: 'status', label: 'Statut', sort: (a) => status(a)[0], render: (a) => { const [l, t] = status(a); return <Badge tone={t}>{l}</Badge> } },
+        ]}
+        actions={(a) => <>
+          {!fixed(a) && <button type="button" className="btn-icon" title={a.active ? 'Désactiver' : 'Réactiver'} aria-label={`${a.active ? 'Désactiver' : 'Réactiver'} ${a.name}`} onClick={() => { setActive(a.id, !a.active); toast(`Compte de ${a.name} ${a.active ? 'désactivé' : 'réactivé'}`) }}>{a.active ? <UserX size={16} /> : <UserCheck size={16} />}</button>}
+          <button type="button" className="btn-icon" title="Modifier" aria-label={`Modifier ${a.name}`} onClick={() => setEditing(a)}><Pencil size={16} /></button>
+          {!fixed(a) && <button type="button" className="btn-icon hover:text-danger!" title="Supprimer" aria-label={`Supprimer ${a.name}`} onClick={() => setDeleting(a)}><Trash2 size={16} /></button>}
+        </>} />
+      {editing && <AccountForm account={editing} onClose={() => setEditing(null)} onCreated={setCreated} />}
+      {created && <Credentials data={created} onClose={() => setCreated(null)} />}
+      {deleting && <ConfirmDialog title={`Supprimer le compte de ${deleting.name} ?`} message="Cette personne ne pourra plus se connecter. Sa fiche et ses séances sont conservées." onClose={() => setDeleting(null)} onConfirm={() => { removeAccount(deleting.id); toast('Compte supprimé') }} />}
+    </section>
+  )
+}

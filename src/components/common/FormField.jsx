@@ -1,0 +1,44 @@
+import { useId } from 'react'
+import { useFormContext } from 'react-hook-form'
+
+const REQ = 'Ce champ est obligatoire'
+
+/** Champ relié à React Hook Form : text, number, email, select, checkboxes, textarea. */
+export default function FormField({ name, label, type = 'text', options = [], required, rules = {}, hint, full, half, placeholder, ...rest }) {
+  const { register, formState: { errors } } = useFormContext()
+  const id = useId()
+  const error = errors[name]
+  const reg = register(name, {
+    ...(required && { required: REQ, validate: (v) => typeof v !== 'string' || v.trim() !== '' || REQ }),
+    ...(type === 'number' && { valueAsNumber: true, validate: (v) => !Number.isNaN(v) || REQ }),
+    ...(type === 'email' && { pattern: { value: /^\S+@\S+\.\S+$/, message: 'Adresse e-mail invalide' } }),
+    ...rules,
+  })
+  const a11y = { id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? `${id}-m` : undefined }
+  const cls = `field ${error ? 'field-error' : ''}`
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }))
+  const Label = type === 'checkboxes' ? 'span' : 'label'
+
+  return (
+    <div className={full ? 'col-span-2' : half ? '' : 'col-span-2 sm:col-span-1'} {...(type === 'checkboxes' && { role: 'group', 'aria-label': label })}>
+      <Label className="label" {...(Label === 'label' && { htmlFor: id })}>{label}{required && <span className="text-danger"> *</span>}</Label>
+      {type === 'select' ? (
+        <select {...reg} {...a11y} {...rest} className={cls}>
+          <option value="">{placeholder ?? 'Sélectionner…'}</option>
+          {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ) : type === 'checkboxes' ? (
+        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+          {opts.map((o) => (
+            <label key={o.value} className="flex items-center gap-2 py-0.5"><input type="checkbox" value={o.value} {...reg} className="size-4 accent-secondary" />{o.label}</label>
+          ))}
+        </div>
+      ) : type === 'textarea' ? (
+        <textarea {...reg} {...a11y} {...rest} rows={2} placeholder={placeholder} className={`${cls} h-auto py-2`} />
+      ) : (
+        <input type={type} step={type === 'number' ? 'any' : undefined} {...reg} {...a11y} {...rest} placeholder={placeholder} className={cls} />
+      )}
+      {(error || hint) && <p id={`${id}-m`} className={`mt-1 text-[13px] ${error ? 'text-danger' : 'text-muted'}`}>{error?.message || hint}</p>}
+    </div>
+  )
+}

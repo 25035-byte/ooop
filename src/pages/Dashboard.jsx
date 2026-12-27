@@ -1,0 +1,62 @@
+import { Link } from 'react-router-dom'
+import { AlertTriangle, ArrowRight, BookOpen, Building2, CalendarCheck, CalendarDays, CheckCircle2, GraduationCap, UserCheck, Users } from 'lucide-react'
+import ActivityIcon from '../components/common/ActivityIcon'
+import { timeAgo } from '../components/common/time'
+import { EmptyState } from '../components/common/ui'
+import { ConflictChart, DayChart, RoomOccupancyChart, SessionTypeChart, TeacherLoadChart } from '../components/common/charts'
+import StatCard from '../components/dashboard/StatCard'
+import { useData } from '../context/DataContext'
+import { DAYS, fmt, hoursOf, nextSlot, plural, roomOccupancy, slotLabel, teacherLoad } from '../utils/scheduling'
+
+export default function Dashboard() {
+  const { teachers, students, rooms, groups, subjects, sessions, conflicts, activities, year } = useData()
+  const n = conflicts.list.length
+  const open = rooms.filter((r) => r.status !== 'Maintenance')
+  const { day, slot } = nextSlot()
+  const busy = new Set(sessions.filter((s) => s.day === day && s.slot === slot && open.some((r) => r.id === s.roomId)).map((s) => s.roomId)).size
+  const when = `${DAYS[day]} ${slot}`
+  return (
+    <div className="space-y-3 sm:space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+        <StatCard icon={UserCheck} label="Enseignants" value={teachers.length} detail={plural(new Set(teachers.map((t) => t.department)).size, 'département')} to="/enseignants" />
+        <StatCard icon={GraduationCap} tone="blue" label="Étudiants" value={students.length} detail="Inscrits toutes filières" to="/etudiants" />
+        <StatCard icon={Building2} tone="green" label="Salles & Labos" value={rooms.length} detail={plural(rooms.filter((r) => r.type === 'Laboratoire').length, 'laboratoire')} to="/salles" />
+        <StatCard icon={CalendarDays} label="Séances planifiées" value={sessions.length} detail={`${fmt(hoursOf(sessions), 0)} h par semaine`} to="/emplois-du-temps" />
+        <StatCard icon={CalendarCheck} tone="green" label="Salles disponibles" value={open.length - busy} detail={when} to="/salles" />
+        <StatCard icon={Building2} tone="red" label="Salles occupées" value={busy} detail={when} to="/emplois-du-temps" />
+        <StatCard icon={Users} tone="amber" label="Groupes" value={groups.length} detail={plural(new Set(groups.map((g) => g.level)).size, 'niveau', 'niveaux')} to="/groupes" />
+        <StatCard icon={BookOpen} tone="blue" label="Matières" value={subjects.length} detail={`${fmt(subjects.reduce((x, y) => x + Number(y.weeklyHours), 0))} h prévues / sem.`} to="/matieres" />
+      </div>
+
+      {sessions.length === 0 ? (
+        <div className="panel"><EmptyState title={`Aucune séance en ${year}`} text="Créez une première séance ou choisissez une autre année universitaire." action={<Link className="btn-primary" to="/emplois-du-temps?action=nouveau">Nouvelle séance</Link>} /></div>
+      ) : (
+        <div className="grid min-w-0 gap-3 sm:gap-5 lg:grid-cols-3">
+          <DayChart sessions={sessions} className="lg:col-span-2" />
+          <SessionTypeChart sessions={sessions} />
+          <RoomOccupancyChart data={roomOccupancy(sessions, rooms)} />
+          <TeacherLoadChart data={teacherLoad(sessions, teachers)} />
+            <section className="panel">
+              <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+                {n ? <AlertTriangle size={17} className="text-amber-600" /> : <CheckCircle2 size={17} className="text-success" />}
+                <h2 className="font-semibold">{n ? `${plural(n, 'conflit')} à traiter` : 'Aucun conflit'}</h2>
+              </div>
+              {n > 0 ? <ul className="divide-y divide-line">
+                {conflicts.list.slice(0, 4).map((c, i) => (
+                  <li key={i}><Link to={`/emplois-du-temps?seance=${c.ids[0]}`} className="block px-4 py-2.5 hover:bg-slate-50"><span className="block">{c.message}</span><span className="text-[13px] text-muted">{slotLabel(c.day, c.slot)}</span></Link></li>
+                ))}
+              </ul> : <p className="px-4 py-4 text-muted">Le planning respecte toutes les contraintes.</p>}
+              <Link to="/emplois-du-temps" className="flex items-center justify-between border-t border-line px-4 py-3 font-medium text-secondary hover:bg-violet-50">Ouvrir l'emploi du temps<ArrowRight size={16} /></Link>
+            </section>
+          <ConflictChart conflicts={conflicts.list} className="lg:col-span-2" />
+            <section className="panel">
+              <h2 className="border-b border-line px-4 py-3 font-semibold">Activités récentes</h2>
+              {activities.length ? <ul className="space-y-3.5 p-4">
+                {activities.slice(0, 7).map((a) => <li key={a.id} className="flex gap-3"><ActivityIcon type={a.type} /><span className="min-w-0"><span className="block">{a.text}</span><span className="text-[13px] text-muted">{timeAgo(a.at)}</span></span></li>)}
+              </ul> : <EmptyState title="Aucune activité" />}
+            </section>
+        </div>
+      )}
+    </div>
+  )
+}

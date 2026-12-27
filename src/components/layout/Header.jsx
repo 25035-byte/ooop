@@ -92,7 +92,9 @@ export default function Header({ onMenu }) {
             </div>
           </>}
         </Popover>
-        {page && !teacher && <Link to={page.action.to} className="btn-primary px-2.5! sm:px-3.5!" aria-label={page.action.label}><Plus size={16} /><span className="hidden sm:inline">{page.action.label}</span></Link>}
+        {page && !teacher && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
+          <span className="grid size-8 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={18} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
+        </Link>}
       </div>
       {searching && <div className="border-t border-line p-3 xl:hidden"><GlobalSearch autoFocus onDone={() => setSearching(false)} /></div>}
       {password && (

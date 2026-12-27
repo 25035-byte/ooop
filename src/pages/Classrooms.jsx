@@ -26,10 +26,10 @@ export default function Classrooms() {
         { name: 'status', label: 'Statut', type: 'select', options: ROOM_STATUSES, required: true, full: true }, { name: 'equipment', label: 'Équipements', type: 'checkboxes', options: EQUIPMENTS, full: true },
       ]}
       columns={[
-        { key: 'name', label: 'Salle', render: (r) => <><span className="block font-medium">{r.name}</span><span className="block text-[13px] text-muted">{r.building}</span></> },
+        { key: 'name', label: 'Salle', render: (r) => <><span className="block font-medium">{r.name}</span><span className="block text-sm text-muted">{r.building}</span></> },
         { key: 'type', label: 'Type' }, { key: 'capacity', label: 'Capacité', render: (r) => plural(r.capacity, 'place') },
         { key: 'equipment', label: 'Équipements', sort: (r) => r.equipment.length, render: (r) => (r.equipment.length ? <div className="flex max-w-md flex-wrap gap-1">{r.equipment.map((e) => <Badge key={e}>{e}</Badge>)}</div> : '—') },
-        { key: 'occ', label: 'Occupation', sort: (r) => occ[r.id], render: (r) => <div className="max-w-28"><span className="text-[13px]">{occ[r.id]} %</span><Meter value={occ[r.id]} max={100} label={`Occupation de ${r.name}`} /></div> },
+        { key: 'occ', label: 'Occupation', sort: (r) => occ[r.id], render: (r) => <div className="max-w-28"><span className="text-sm">{occ[r.id]} %</span><Meter value={occ[r.id]} max={100} label={`Occupation de ${r.name}`} /></div> },
         { key: 'status', label: 'Statut', render: (r) => <Badge tone={r.status === 'Disponible' ? 'green' : 'orange'}>{r.status}</Badge> },
       ]}
       extraActions={(r) => <Link className="btn-icon" title="Emploi du temps" aria-label={`Emploi du temps de ${r.name}`} to={`/emplois-du-temps?salle=${r.id}`}><CalendarDays size={16} /></Link>}

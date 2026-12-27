@@ -25,8 +25,8 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
       <div className="mb-4 flex gap-2"><Badge tone={issues.length ? 'orange' : 'red'}>{issues.length ? 'Conflit' : 'Occupé'}</Badge><Badge tone="blue">{s.type}</Badge></div>
       {issues.length > 0 && <ul className="mb-4 space-y-1.5 rounded-md bg-amber-50 p-3 text-amber-950">{issues.map((c, i) => <li key={i} className="flex gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" />{c.message}</li>)}</ul>}
       <dl className="grid gap-4">
-        {rows.map(([k, v, sub]) => <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="font-medium">{v ?? '—'}</dd>{sub && <dd className="text-[13px] text-muted">{sub}</dd>}</div>)}
-        {s.note && <div className="sm:col-span-2"><dt className="text-[13px] text-muted">Note</dt><dd className="whitespace-pre-wrap">{s.note}</dd></div>}
+        {rows.map(([k, v, sub]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-medium">{v ?? '—'}</dd>{sub && <dd className="text-sm text-muted">{sub}</dd>}</div>)}
+        {s.note && <div className="sm:col-span-2"><dt className="text-sm text-muted">Note</dt><dd className="whitespace-pre-wrap">{s.note}</dd></div>}
       </dl>
     </Modal>
   )
@@ -62,8 +62,8 @@ export default function SessionModal({ session, onClose, onSave }) {
   const opt = (l) => l.map((x) => ({ value: x.id, label: x.name }))
 
   return (
-    <Modal title={session.id ? 'Modifier la séance' : 'Nouvelle séance'} subtitle={placed ? slotLabel(Number(v.day), v.slot) : 'Choisissez un jour et un créneau'} onClose={onClose} footer={<>
-      <button type="button" className="btn-outline" onClick={onClose}>Annuler</button>
+    <Modal title={session.id ? 'Modifier la séance' : 'Nouvelle séance'} subtitle={placed ? slotLabel(Number(v.day), v.slot) : 'Choisissez un jour et un créneau'} onClose={onClose} dirty={form.formState.isDirty} footer={(close) => <>
+      <button type="button" className="btn-outline" onClick={close}>Annuler</button>
       <button type="submit" form={id} className="btn-primary">{issues.length ? 'Enregistrer malgré le conflit' : 'Enregistrer'}</button>
     </>}>
       <FormProvider {...form}>
@@ -76,7 +76,7 @@ export default function SessionModal({ session, onClose, onSave }) {
           <FormField name="slot" label="Créneau" type="select" required half options={SLOTS.map((s) => ({ value: s.id, label: `${s.id} · ${s.start}–${s.end}` }))} />
           <div className="col-span-2">
             <FormField name="roomId" label="Salle" type="select" required options={rooms.map((r) => ({ value: r.id, label: `${r.name} (${r.capacity} places)${placed && !freeIds.has(r.id) ? ' – non adaptée ou occupée' : ''}` }))} />
-            {placed && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px]">
+            {placed && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
               <span className="text-muted">{freeRooms.length ? 'Salles adaptées et libres :' : 'Aucune salle adaptée n’est libre sur ce créneau.'}</span>
               {freeRooms.slice(0, 4).map((r) => <button key={r.id} type="button" aria-pressed={v.roomId === r.id} onClick={() => form.setValue('roomId', r.id, { shouldValidate: true })} className={`rounded border px-2 py-0.5 font-medium pointer-coarse:py-2 ${v.roomId === r.id ? 'border-secondary bg-violet-50 text-violet-800' : 'border-green-300 bg-green-50 text-green-800 hover:bg-green-100'}`}>{r.name}</button>)}
             </div>}

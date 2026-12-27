@@ -4,10 +4,10 @@ import { CONFLICT_TYPES, DAYS, SLOTS, fmt } from '../../utils/scheduling'
 import ChartCard, { C, ChartTip, axis } from './ChartCard'
 import { EmptyState, Meter } from './ui'
 
-const label = { fill: '#334155', fontSize: 12, fontWeight: 500 }
+const label = { fill: 'var(--color-ink)', fontSize: 13, fontWeight: 600 }
 // Étiquette en bout de barre, visible aussi pour une valeur nulle
 const endLabel = (unit = '') => ({ x, y, width, height, value }) => <text x={Number(x) + Number(width || 0) + 6} y={Number(y) + Number(height) / 2 + 4} {...label}>{value}{unit}</text>
-const hover = { fill: '#F1F5F9' }
+const hover = { fill: 'var(--color-slate-100)' }
 
 export function RoomOccupancyChart({ data, ...rest }) {
   const rows = [...data].sort((a, b) => b.value - a.value)
@@ -16,7 +16,7 @@ export function RoomOccupancyChart({ data, ...rest }) {
       <ResponsiveContainer width="100%" height={Math.max(200, rows.length * 32)}>
         <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 44, top: 0, bottom: 0 }} barSize={14}>
           <XAxis type="number" hide domain={[0, 'dataMax']} />
-          <YAxis type="category" dataKey="name" width={96} {...axis} />
+          <YAxis type="category" dataKey="name" width={104} {...axis} />
           <Tooltip content={<ChartTip unit=" %" />} cursor={hover} />
           <Bar dataKey="value" name="Occupation" minPointSize={2} fill={C.blue} radius={[0, 4, 4, 0]}><LabelList dataKey="value" content={endLabel(' %')} /></Bar>
         </BarChart>
@@ -47,7 +47,7 @@ export function TeacherLoadChart({ data, ...rest }) {
     <ChartCard title="Charge horaire des enseignants" subtitle="Heures planifiées par semaine sur le maximum autorisé" table={{ head: ['Enseignant', 'Planifié', 'Maximum'], rows: rows.map((r) => [r.name, `${fmt(r.value)} h`, `${fmt(r.max)} h`]) }} {...rest}>
       <ul className="max-h-72 space-y-2 overflow-y-auto">
         {rows.map((r) => (
-          <li key={r.id} className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-[13px]">
+          <li key={r.id} className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-sm">
             <span className="truncate" title={r.name}>{r.name}</span><Meter value={r.value} max={r.max} over={r.value > r.max} label={`Charge de ${r.name}`} />
             <span className="whitespace-nowrap text-right tabular-nums text-muted"><strong className={r.value > r.max ? 'text-danger' : 'text-ink'}>{fmt(r.value)} h</strong> / {fmt(r.max)} h</span>
           </li>
@@ -64,7 +64,7 @@ export function ConflictChart({ conflicts, ...rest }) {
       {conflicts.length ? (
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={rows} layout="vertical" margin={{ left: 0, right: 32 }} barSize={16}>
-            <XAxis type="number" hide /><YAxis type="category" dataKey="name" width={104} {...axis} />
+            <XAxis type="number" hide /><YAxis type="category" dataKey="name" width={112} {...axis} />
             <Tooltip content={<ChartTip />} cursor={hover} />
             <Bar dataKey="value" name="Conflits" minPointSize={2} fill={C.orange} radius={[0, 4, 4, 0]}><LabelList dataKey="value" content={endLabel()} /></Bar>
           </BarChart>
@@ -86,7 +86,7 @@ export function SessionTypeChart({ sessions, ...rest }) {
           <Tooltip content={<ChartTip />} />
         </PieChart>
       </ResponsiveContainer>
-      <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[13px]">
+      <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
         {rows.map((r) => <li key={r.name} className="flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm" style={{ background: r.fill }} />{r.name} <strong>{r.value}</strong></li>)}
       </ul>
     </ChartCard>

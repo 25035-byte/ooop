@@ -36,6 +36,10 @@ src/
   utils/           scheduling.js (créneaux, conflits), env.js
 ```
 
+## Affichage
+
+Le mode sombre suit l'appareil, puis le choix fait avec le bouton lune / soleil. Les couleurs sont des variables dans `src/index.css` (`@theme` et `.dark`).
+
 ## Comptes et rôles
 
 Au premier lancement, l'application demande de créer le compte **administrateur**. Il crée ensuite les autres dans la page « Comptes ».

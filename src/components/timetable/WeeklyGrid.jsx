@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DAYS, SLOTS, slotKey } from '../../utils/scheduling'
 import ScheduleCell from './ScheduleCell'
 
-const Time = ({ s }) => <><span className="block font-semibold">{s.id}</span><span className="block text-[13px] font-normal tabular-nums text-muted">{s.start}–{s.end}</span></>
+const Time = ({ s, stacked }) => <><span className="block text-[17px] font-bold">{s.id}</span><span className="block text-sm font-normal tabular-nums text-muted">{s.start}{stacked ? <br /> : '–'}{s.end}</span></>
 
 /** Grille hebdomadaire : tableau à partir de la tablette, vue par jour sur mobile. */
-export default function WeeklyGrid({ cells, filter, ...handlers }) {
+export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
   const days = DAYS.map((name, i) => ({ name, i }))
   const today = (new Date().getDay() + 6) % 7
   const [day, setDay] = useState(() => {
@@ -14,6 +14,9 @@ export default function WeeklyGrid({ cells, filter, ...handlers }) {
     if (today < days.length && has(today)) return today
     return days.find((d) => has(d.i))?.i ?? 0
   })
+  // Téléphone : après un filtre ou une recherche, aller au premier jour qui a un résultat
+  const has = (d) => SLOTS.some((s) => cells[slotKey(d, s.id)].visible.length)
+  useEffect(() => { if (!has(day)) setDay(days.find((d) => has(d.i))?.i ?? day) }, [jumpKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // Point sous le jour : séance (violet) ou conflit (orange)
   const dot = (d) => {
     const list = SLOTS.map((s) => cells[slotKey(d, s.id)])
@@ -33,16 +36,16 @@ export default function WeeklyGrid({ cells, filter, ...handlers }) {
   return (
     <>
       <div className="print-grid panel hidden overflow-x-auto md:block print:block">
-        <table className="w-full min-w-[1060px] table-fixed border-separate border-spacing-0">
+        <table className="w-full min-w-[1000px] table-fixed border-separate border-spacing-0">
           <caption className="sr-only">Emploi du temps hebdomadaire</caption>
           <thead><tr>
-            <th scope="col" className="sticky left-0 z-10 w-28 border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold">Créneau</th>
-            {days.map((d) => <th key={d.i} scope="col" className="border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold last:border-r-0">{d.name}{d.i === today && <span className="ml-2 text-[13px] font-medium text-secondary">Aujourd'hui</span>}</th>)}
+            <th scope="col" className="sticky left-0 z-10 w-20 border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold">Créneau</th>
+            {days.map((d) => <th key={d.i} scope="col" className="border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold last:border-r-0">{d.name}{d.i === today && <span className="ml-2 text-sm font-medium text-secondary">Aujourd'hui</span>}</th>)}
           </tr></thead>
           <tbody>
             {SLOTS.map((s) => (
               <tr key={s.id} className="group/row">
-                <th scope="row" className="sticky left-0 z-10 border-b border-r border-line bg-surface px-3 py-3 text-left align-top group-last/row:border-b-0"><Time s={s} /></th>
+                <th scope="row" className="sticky left-0 z-10 border-b border-r border-line bg-surface px-3 py-3 text-left align-top group-last/row:border-b-0"><Time s={s} stacked /></th>
                 {days.map((d) => { const c = cells[slotKey(d.i, s.id)]; return <td key={d.i} className="h-px border-b border-r border-line p-1.5 align-top last:border-r-0 group-last/row:border-b-0"><ScheduleCell cell={c} dimmed={dimmed(c)} {...handlers} /></td> })}
               </tr>
             ))}
@@ -53,11 +56,11 @@ export default function WeeklyGrid({ cells, filter, ...handlers }) {
       <div className="panel md:hidden print:hidden" onTouchStart={start} onTouchEnd={end}>
         <div role="tablist" aria-label="Jour" className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 grid auto-cols-fr grid-flow-col rounded-t-2xl border-b border-line bg-surface">
           {days.map((d) => (
-            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} onClick={() => setDay(d.i)} className={`flex h-13 flex-col items-center justify-center gap-1 border-b-2 text-[13px] font-semibold ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}>{d.name.slice(0, 3)}<span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
+            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} onClick={() => setDay(d.i)} className={`flex h-14 flex-col items-center justify-center gap-1 border-b-2 text-base font-semibold transition-colors ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}>{d.name.slice(0, 3)}<span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
           ))}
         </div>
-        <ul className="divide-y divide-line">
-          {SLOTS.map((s) => { const c = cells[slotKey(day, s.id)]; return <li key={s.id} className="grid grid-cols-[6.25rem_minmax(0,1fr)] gap-2 p-3"><div><Time s={s} /></div><ScheduleCell cell={c} dimmed={dimmed(c)} {...handlers} /></li> })}
+        <ul key={day} className="page-in divide-y divide-line">
+          {SLOTS.map((s) => { const c = cells[slotKey(day, s.id)]; return <li key={s.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-3 p-3"><div className="pt-1"><Time s={s} stacked /></div><ScheduleCell cell={c} dimmed={dimmed(c)} {...handlers} /></li> })}
         </ul>
       </div>
     </>

@@ -1,14 +1,16 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronDown, KeyRound, LogOut, Menu, Plus, RotateCcw, Search, ShieldCheck, X } from 'lucide-react'
+import { Bell, ChevronDown, KeyRound, LogOut, Menu, Moon, Plus, RotateCcw, Search, ShieldCheck, Sun, X } from 'lucide-react'
 import { ACADEMIC_YEARS } from '../../data/mockData'
 import { ROLES, useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
+import { useTheme } from '../../hooks/useTheme'
 import { slotLabel } from '../../utils/scheduling'
 import ActivityIcon from '../common/ActivityIcon'
 import PasswordForm from '../auth/PasswordForm'
 import ConfirmDialog from '../common/ConfirmDialog'
 import Modal from '../common/Modal'
+import ThemeToggle from '../common/ThemeToggle'
 import { timeAgo, weekLabel } from '../common/time'
 import { useToast } from '../common/Toast'
 import GlobalSearch from './GlobalSearch'
@@ -22,11 +24,11 @@ function Notifications() {
   const unread = notifications.filter((n) => !n.read)
   return (
     <Popover label={`Notifications, ${unread.length} non lues`} className="fixed! inset-x-3 top-16! sm:absolute! sm:inset-x-auto sm:right-0! sm:top-full! sm:w-96"
-      trigger={<span className="relative"><Bell size={18} />{unread.length > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-danger px-1 text-center text-[11px] font-semibold leading-4 text-white">{unread.length}</span>}</span>}>
+      trigger={<span className="relative"><Bell size={18} />{unread.length > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-alert px-1 text-center text-xs font-semibold leading-4 text-white">{unread.length}</span>}</span>}>
       {(close) => <>
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <h2 className="font-semibold">Notifications</h2>
-          <button type="button" disabled={!unread.length} onClick={() => markRead(unread.map((n) => n.id))} className="py-1 text-[13px] font-medium text-secondary hover:underline disabled:text-slate-400 disabled:no-underline">Tout marquer comme lu</button>
+          <button type="button" disabled={!unread.length} onClick={() => markRead(unread.map((n) => n.id))} className="py-1 text-sm font-medium text-secondary hover:underline disabled:text-slate-500 disabled:no-underline">Tout marquer comme lu</button>
         </div>
         <ul className="max-h-96 divide-y divide-line overflow-y-auto">
           {!notifications.length && <li className="px-4 py-8 text-center text-muted">Aucune notification</li>}
@@ -35,7 +37,7 @@ function Notifications() {
               <button type="button" className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 ${n.read ? '' : 'bg-violet-50/50'}`}
                 onClick={() => { markRead([n.id]); if (n.sessionId) { navigate(`/emplois-du-temps?seance=${n.sessionId}`); close() } }}>
                 <ActivityIcon type={n.kind} />
-                <span className="min-w-0 flex-1"><span className={`block ${n.read ? 'text-slate-600' : 'font-medium'}`}>{n.text}</span><span className="text-[13px] text-muted">{n.at ? timeAgo(n.at) : slotLabel(n.day, n.slot)}</span></span>
+                <span className="min-w-0 flex-1"><span className={`block ${n.read ? 'text-slate-600' : 'font-medium'}`}>{n.text}</span><span className="text-sm text-muted">{n.at ? timeAgo(n.at) : slotLabel(n.day, n.slot)}</span></span>
                 {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-secondary" aria-label="Non lue" />}
               </button>
             </li>
@@ -56,11 +58,12 @@ export default function Header({ onMenu }) {
   const [password, setPassword] = useState(false)
   const { pathname } = useLocation()
   const toast = useToast()
+  const theme = useTheme()
   const [searching, setSearching] = useState(false)
   const [confirm, setConfirm] = useState(false)
   useEffect(() => setSearching(false), [pathname])
   const page = NAV.find((n) => n.path === pathname)
-  const subtitle = [pathname === '/' && "Vue d'ensemble", weekLabel(), year].filter(Boolean).join(' · ')
+  const subtitle = [weekLabel(), year].join(' · ')
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
   return (
@@ -68,19 +71,21 @@ export default function Header({ onMenu }) {
       <div className="flex h-16 items-center gap-1.5 sm:h-[84px] px-3 sm:gap-2 sm:px-6">
         <button type="button" className="btn-icon max-md:hidden lg:hidden" onClick={onMenu} aria-label="Ouvrir le menu"><Menu size={20} /></button>
         <span className="shrink-0 md:hidden"><Logo compact /></span>
-        <div className="mr-auto min-w-0"><h1 className="truncate text-lg font-bold tracking-tight sm:text-[22px] sm:leading-7">{page ? <><span className="sm:hidden" aria-hidden="true">{page.short}</span><span className="max-sm:sr-only">{page.label}</span></> : 'Page introuvable'}</h1><p className="hidden truncate text-[13px] text-muted sm:block">{subtitle}</p></div>
+        <div className="mr-auto min-w-0"><h1 className="truncate text-lg font-bold tracking-tight sm:text-[22px] sm:leading-7">{page ? <><span className="sm:hidden" aria-hidden="true">{page.short}</span><span className="max-sm:sr-only">{page.label}</span></> : 'Page introuvable'}</h1><p className="hidden truncate text-sm text-muted sm:block">{subtitle}</p></div>
         {!teacher && <GlobalSearch key={pathname} className="hidden w-60 xl:block" />}
         {!teacher && <button type="button" className="btn-icon xl:hidden" onClick={() => setSearching(!searching)} aria-label={searching ? 'Fermer la recherche' : 'Rechercher'}>{searching ? <X size={18} /> : <Search size={18} />}</button>}
-        <select aria-label="Année universitaire" value={year} onChange={(e) => { setYear(e.target.value); toast(`Année ${e.target.value} affichée`) }} className="field hidden w-32 lg:block">
+        <select aria-label="Année universitaire" value={year} onChange={(e) => { setYear(e.target.value); toast(`Année ${e.target.value} affichée`) }} className="field hidden w-34 lg:block">
           {ACADEMIC_YEARS.map((y) => <option key={y}>{y}</option>)}
         </select>
+        <ThemeToggle className="max-sm:hidden" />
         <Notifications />
-        <Popover label="Profil utilisateur" className="w-64" triggerClass="flex h-11 items-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
-          trigger={<><span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold text-white">{initials}</span><ChevronDown size={14} className="hidden text-slate-500 sm:block" /></>}>
+        <Popover label="Profil utilisateur" className="w-72" triggerClass="flex h-11 items-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
+          trigger={<><span className="grid size-8 place-items-center rounded-full bg-brand text-xs font-semibold text-white">{initials}</span><ChevronDown size={14} className="hidden text-slate-500 sm:block" /></>}>
           {(close) => <>
-            <div className="border-b border-line px-4 py-3"><p className="font-semibold">{user.name}</p><p className="text-[13px] text-muted">{ROLES[user.role].label}</p><p className="truncate text-[13px] text-muted">{user.email}</p></div>
+            <div className="border-b border-line px-4 py-3"><p className="font-semibold">{user.name}</p><p className="text-sm text-muted">{ROLES[user.role].label}</p><p className="truncate text-sm text-muted">{user.email}</p></div>
             <div className="p-1">
               {user.role === 'admin' && <Link to="/comptes" onClick={close} className={menuItem}><ShieldCheck size={16} className="text-slate-500" />Gérer les comptes</Link>}
+              <button type="button" onClick={theme.toggle} className={`${menuItem} sm:hidden`}>{theme.dark ? <Sun size={16} className="text-slate-500" /> : <Moon size={16} className="text-slate-500" />}{theme.label}</button>
               <button type="button" onClick={() => { close(); setPassword(true) }} className={menuItem}><KeyRound size={16} className="text-slate-500" />Changer le mot de passe</button>
               {user.role === 'admin' && <button type="button" onClick={() => { close(); setConfirm(true) }} className={menuItem}><RotateCcw size={16} className="text-slate-500" />Réinitialiser la démo</button>}
               <button type="button" onClick={logout} className={`${menuItem} text-danger`}><LogOut size={16} />Se déconnecter</button>

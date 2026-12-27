@@ -4,7 +4,7 @@ import { useData } from '../../context/DataContext'
 import { NAV } from './nav'
 
 const MAIN = ['/', '/emplois-du-temps', '/enseignants', '/salles'].map((path) => NAV.find((n) => n.path === path))
-const item = 'relative flex h-15 w-full flex-col items-center justify-center gap-1 text-[11.5px] font-semibold'
+const item = 'relative flex h-15 w-full flex-col items-center justify-center gap-1 text-[12px] font-semibold'
 
 /** Navigation au pouce sur téléphone : quatre pages principales, le reste dans « Plus ». */
 export default function BottomNav({ onMore, pathname }) {

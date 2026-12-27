@@ -9,7 +9,7 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Supprime
         <button type="button" className="btn-danger" onClick={() => { onConfirm(); onClose() }}>{confirmLabel}</button>
       </>}
     >
-      <div className="text-slate-600 leading-relaxed">{message}</div>
+      <div className="leading-relaxed text-slate-700">{message}</div>
     </Modal>
   )
 }

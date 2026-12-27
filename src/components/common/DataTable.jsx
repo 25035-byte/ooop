@@ -8,7 +8,7 @@ const PAGE = 8
  * Tableau triable et paginé ; devient une liste de fiches sur mobile.
  * columns : { key, label, render?(row), sort?(row), align? } — la première colonne sert de titre.
  */
-export default function DataTable({ columns, rows, onRowClick, actions, empty, caption }) {
+export default function DataTable({ columns, rows, onRowClick, actions, empty, caption, resetKey }) {
   const [sort, setSort] = useState({ key: null, dir: 1 })
   const [page, setPage] = useState(0)
 
@@ -24,6 +24,7 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
 
   const pages = Math.max(1, Math.ceil(sorted.length / PAGE))
   useEffect(() => { if (page >= pages) setPage(pages - 1) }, [page, pages])
+  useEffect(() => setPage(0), [resetKey]) // nouvelle recherche : retour à la première page
   const view = sorted.slice(page * PAGE, page * PAGE + PAGE)
   const toggle = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: 1 }))
   const cell = (c, r) => (c.render ? c.render(r) : r[c.key])
@@ -36,23 +37,23 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-line bg-slate-50 text-[13px] text-slate-600">
+          <thead className="border-b border-line bg-slate-50 text-sm text-slate-700">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} className={`px-4 py-2 font-medium ${c.align === 'right' ? 'text-right' : ''}`}>
+                <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'} className={`px-4 py-3 font-semibold ${c.align === 'right' ? 'text-right' : ''}`}>
                   <button type="button" onClick={() => toggle(c.key)} className="inline-flex items-center gap-1 whitespace-nowrap py-0.5 hover:text-ink">
                     {c.label}
-                    {sort.key !== c.key ? <ChevronsUpDown size={13} className="text-slate-400" /> : sort.dir > 0 ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
+                    {sort.key !== c.key ? <ChevronsUpDown size={13} className="text-slate-500" /> : sort.dir > 0 ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
                   </button>
                 </th>
               ))}
-              {actions && <th scope="col" className="px-4 py-2 text-right font-medium">Actions</th>}
+              {actions && <th scope="col" className="px-4 py-3 text-right font-semibold">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {view.map((r) => (
-              <tr key={r.id} className={`hover:bg-slate-50 ${onRowClick ? 'cursor-pointer' : ''}`} onClick={() => onRowClick?.(r)}>
-                {columns.map((c) => <td key={c.key} className={`px-4 py-2.5 ${c.align === 'right' ? 'text-right' : ''}`}>{cell(c, r)}</td>)}
+              <tr key={r.id} className={`transition-colors hover:bg-violet-50/60 ${onRowClick ? 'cursor-pointer' : ''}`} onClick={() => onRowClick?.(r)}>
+                {columns.map((c) => <td key={c.key} className={`px-4 py-3.5 ${c.align === 'right' ? 'text-right' : ''}`}>{cell(c, r)}</td>)}
                 {actions && <td className="px-4 py-1.5" onClick={(e) => e.stopPropagation()}><div className="flex justify-end">{actions(r)}</div></td>}
               </tr>
             ))}
@@ -62,19 +63,19 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
 
       <ul className="divide-y divide-line md:hidden">
         {view.map((r) => (
-          <li key={r.id} className="px-4 py-3">
+          <li key={r.id} className="px-4 py-4">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1 break-words [&>span+span]:truncate" onClick={() => onRowClick?.(r)}>{cell(first, r)}</div>
               {actions && <div className="-mb-2 -mr-3 -mt-2 flex">{actions(r)}</div>}
             </div>
-            <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-2 text-[13.5px]">
-              {rest.map((c) => <div key={c.key} className="min-w-0"><dt className="text-xs text-muted">{c.label}</dt><dd>{cell(c, r)}</dd></div>)}
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              {rest.map((c) => <div key={c.key} className="min-w-0"><dt className="mb-0.5 text-xs text-muted">{c.label}</dt><dd>{cell(c, r)}</dd></div>)}
             </dl>
           </li>
         ))}
       </ul>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2 text-[13px] text-muted">
+      <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-sm text-muted">
         <span>{page * PAGE + 1}–{Math.min(sorted.length, (page + 1) * PAGE)} sur {sorted.length}</span>
         {pages > 1 && (
           <div className="flex items-center gap-1">

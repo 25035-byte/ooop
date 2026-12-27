@@ -19,16 +19,16 @@ export default function TeacherProfile({ id, onClose }) {
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-5">
           <ul className="space-y-2"><li className="flex items-center gap-2.5"><Mail size={15} className="text-slate-500" /><span className="break-all">{t.email}</span></li><li className="flex items-center gap-2.5"><Phone size={15} className="text-slate-500" />{t.phone || '—'}</li></ul>
-          <div><div className="mb-1.5 flex justify-between text-[13px]"><span className="text-muted">Charge hebdomadaire</span><span><strong>{fmt(h)} h</strong> / {fmt(t.maxHours)} h</span></div><Meter value={h} max={t.maxHours} over={h > t.maxHours} label="Charge hebdomadaire" /></div>
-          <div><h3 className="mb-2 text-[13px] text-muted">Matières enseignées</h3>{own.length ? <ul className="flex flex-wrap gap-1.5">{own.map((s) => <li key={s.id}><Badge tone="blue">{s.name}</Badge></li>)}</ul> : <p>Aucune matière attribuée</p>}</div>
+          <div><div className="mb-1.5 flex justify-between text-sm"><span className="text-muted">Charge hebdomadaire</span><span><strong>{fmt(h)} h</strong> / {fmt(t.maxHours)} h</span></div><Meter value={h} max={t.maxHours} over={h > t.maxHours} label="Charge hebdomadaire" /></div>
+          <div><h3 className="mb-2 text-sm text-muted">Matières enseignées</h3>{own.length ? <ul className="flex flex-wrap gap-1.5">{own.map((s) => <li key={s.id}><Badge tone="blue">{s.name}</Badge></li>)}</ul> : <p>Aucune matière attribuée</p>}</div>
         </div>
         <div>
-          <h3 className="mb-2 text-[13px] text-muted">Disponibilités de la semaine. Cliquez pour modifier.</h3>
-          <div className="grid grid-cols-[1.75rem_repeat(6,minmax(0,1fr))] gap-1 text-center text-[13px]">
+          <h3 className="mb-2 text-sm text-muted">Disponibilités de la semaine. Cliquez pour modifier.</h3>
+          <div className="grid grid-cols-[1.75rem_repeat(6,minmax(0,1fr))] gap-1 text-center text-sm">
             <span />{DAYS.map((d) => <span key={d} className="text-muted">{d.slice(0, 3)}</span>)}
             {SLOTS.map((s) => <div key={s.id} className="contents"><span className="self-center text-left text-muted">{s.id}</span>{DAYS.map((d, i) => { const [l, c] = state(i, s.id); return <button key={d} type="button" onClick={() => toggle(slotKey(i, s.id))} aria-label={`${d} ${s.id} : ${l}`} title={`${d} ${s.id} : ${l}`} className={`h-8 rounded hover:opacity-75 pointer-coarse:h-10 ${c}`} /> })}</div>)}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-4 text-[13px] text-slate-600">{[['Disponible', 'bg-green-300'], ['Séance', 'bg-red-400'], ['Indisponible', 'bg-slate-300'], ['Conflit', 'bg-amber-400']].map(([l, c]) => <li key={l} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-sm ${c}`} />{l}</li>)}</ul>
+          <ul className="mt-3 flex flex-wrap gap-4 text-sm text-slate-600">{[['Disponible', 'bg-green-300'], ['Séance', 'bg-red-400'], ['Indisponible', 'bg-slate-300'], ['Conflit', 'bg-amber-400']].map(([l, c]) => <li key={l} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-sm ${c}`} />{l}</li>)}</ul>
         </div>
       </div>
     </Modal>

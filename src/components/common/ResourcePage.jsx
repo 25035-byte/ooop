@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Pencil, Plus, SearchX, Trash2 } from 'lucide-react'
 import { useData } from '../../context/DataContext'
 import { useActionParam } from '../../hooks/useActionParam'
-import { normalize, plural } from '../../utils/scheduling'
+import { matches, normalize, plural } from '../../utils/scheduling'
 import ConfirmDialog from './ConfirmDialog'
 import DataTable from './DataTable'
 import EntityFormModal from './EntityFormModal'
+import { FilterButton, FilterChips, FilterSheet, LabeledSelect } from './Filters'
 import Modal from './Modal'
 import SearchBar from './SearchBar'
 import { useToast } from './Toast'
@@ -24,7 +25,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
   const [q, setQ] = useState(params.get('q') ?? '')
   const [values, setValues] = useState({})
   const [editing, setEditing] = useState(null)
-  const [showFilters, setShowFilters] = useState(false) // téléphone uniquement
+  const [showFilters, setShowFilters] = useState(false) // panneau du téléphone
   const [deleting, setDeleting] = useState(null)
   const e = feminine ? 'e' : ''
 
@@ -34,8 +35,10 @@ export default function ResourcePage({ collection, one, feminine, columns, field
   const search = (v) => { setQ(v); if (params.has('q')) setParams({}, { replace: true }) }
   const clear = () => { search(''); setValues({}) }
   const active = Object.values(values).filter(Boolean).length
-  const filtering = q || Object.values(values).some(Boolean)
-  const shown = rows.filter((r) => normalize(searchText(r)).includes(normalize(q.trim())) && filters.every((f) => !values[f.key] || f.test(r, values[f.key])))
+  const filtering = q.trim() || Object.values(values).some(Boolean)
+  const shown = rows.filter((r) => matches(searchText(r), q) && filters.every((f) => !values[f.key] || f.test(r, values[f.key])))
+  const options = (f) => <><option value="">{f.label} : tous</option>{f.options.map((o) => (typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o}>{o}</option>))}</>
+  const optionLabel = (f) => f.options.find((o) => o?.value === values[f.key])?.label ?? values[f.key]
   const used = deleting ? data.usage(collection, deleting.id) : 0
   const locked = deleting && protect?.(deleting, used)
 
@@ -50,22 +53,19 @@ export default function ResourcePage({ collection, one, feminine, columns, field
     <div className="space-y-4">
       {summary && <p className="text-muted">{summary}</p>}
       <section className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-          <SearchBar value={q} onChange={search} placeholder={`Rechercher un${e} ${one}`} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-          <button type="button" className={`btn-outline sm:hidden ${active ? 'border-secondary! text-secondary!' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={16} />Filtres{active > 0 && ` (${active})`}</button>
-          {filters.map((f) => (
-            <select key={f.key} aria-label={f.label} value={values[f.key] ?? ''} onChange={(ev) => setValues({ ...values, [f.key]: ev.target.value })} className={`field sm:block sm:w-auto sm:max-w-56 ${showFilters ? '' : 'max-sm:hidden'}`}>
-              <option value="">{f.label} : tous</option>
-              {f.options.map((o) => (typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o}>{o}</option>))}
-            </select>
-          ))}
-          {filtering && <button type="button" className="btn text-secondary hover:bg-violet-50" onClick={clear}>Réinitialiser</button>}
+        <div className="space-y-3 border-b border-line p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SearchBar value={q} onChange={search} placeholder="Rechercher…" label={`Rechercher un${e} ${one}`} className="min-w-0 flex-1 sm:max-w-80" />
+            {filters.length > 0 && <FilterButton active={active} onClick={() => setShowFilters(true)} className="sm:hidden" />}
+            {filters.map((f) => <select key={f.key} aria-label={f.label} value={values[f.key] ?? ''} onChange={(ev) => setValues({ ...values, [f.key]: ev.target.value })} className={`field w-auto! max-w-56 max-sm:hidden ${values[f.key] ? 'border-secondary bg-violet-50 font-medium' : ''}`}>{options(f)}</select>)}
+          </div>
+          <FilterChips onReset={clear} items={filters.filter((f) => values[f.key]).map((f) => ({ key: f.key, label: optionLabel(f), remove: () => setValues({ ...values, [f.key]: '' }) }))} />
         </div>
         <DataTable
-          caption={`Liste : ${one}`} columns={columns} rows={shown} onRowClick={onOpen ?? setEditing}
+          caption={`Liste : ${one}`} resetKey={`${q}|${JSON.stringify(values)}`} columns={columns} rows={shown} onRowClick={onOpen ?? setEditing}
           empty={filtering
-            ? { title: 'Aucun résultat', text: 'Modifiez la recherche ou les filtres.', action: <button type="button" className="btn-outline" onClick={clear}>Réinitialiser les filtres</button> }
-            : { title: `Aucun${e} ${one} pour le moment`, action: <button type="button" className="btn-primary" onClick={() => setEditing(blank)}><Plus size={16} />Ajouter</button> }}
+            ? { title: 'Aucun résultat', icon: SearchX, text: q.trim() ? `Rien ne correspond à « ${q.trim()} ». Vérifiez l'orthographe ou retirez des filtres.` : 'Aucun élément avec ces filtres.', action: <button type="button" className="btn-outline" onClick={clear}>Réinitialiser les filtres</button> }
+            : { title: `Aucun${e} ${one} pour le moment`, text: 'Commencez par en ajouter.', action: <button type="button" className="btn-primary" onClick={() => setEditing(blank)}><Plus size={16} />Ajouter</button> }}
           actions={(r) => <>
             {extraActions?.(r)}
             <button type="button" className="btn-icon" aria-label={`Modifier ${r.name}`} title="Modifier" onClick={() => setEditing(r)}><Pencil size={16} /></button>
@@ -74,6 +74,11 @@ export default function ResourcePage({ collection, one, feminine, columns, field
         />
       </section>
 
+      {showFilters && (
+        <FilterSheet result={`Voir ${plural(shown.length, 'résultat')}`} canReset={!!filtering} onReset={clear} onClose={() => setShowFilters(false)}>
+          {filters.map((f) => <LabeledSelect key={f.key} label={f.label} value={values[f.key] ?? ''} onChange={(ev) => setValues({ ...values, [f.key]: ev.target.value })}>{options(f)}</LabeledSelect>)}
+        </FilterSheet>
+      )}
       {editing && (
         <EntityFormModal
           title={editing.id ? `Modifier : ${editing.name}` : `Ajouter un${e} ${one}`} fields={formFields} defaults={editing} onClose={() => setEditing(null)}

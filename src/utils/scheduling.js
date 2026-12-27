@@ -14,6 +14,8 @@ export const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]))
 export const fmt = (n, d = 1) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d })
 export const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 export const normalize = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+/** Tous les mots cherchés doivent être présents, dans n'importe quel ordre et sans tenir compte des accents. */
+export const matches = (text, q) => { const t = normalize(text); return normalize(q).split(/\s+/).every((w) => t.includes(w)) }
 export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 export const CONFLICT_TYPES = {

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useData } from '../../context/DataContext'
+import { FilterButton, FilterChips, FilterSheet, LabeledSelect } from '../common/Filters'
 import SearchBar from '../common/SearchBar'
 import { Segmented } from '../common/ui'
+import { plural } from '../../utils/scheduling'
 
 const STATUS = [
   { value: 'all', label: 'Tous' }, { value: 'free', label: 'Libres', dot: 'bg-success' },
@@ -11,29 +12,36 @@ const STATUS = [
 ]
 export const NO_FILTERS = { groupId: '', teacherId: '', roomId: '', subjectId: '', q: '', status: 'all' }
 
-export default function ScheduleFilters({ value, onChange }) {
+export default function ScheduleFilters({ value, onChange, count }) {
   const { groups, teachers, rooms, subjects } = useData()
+  const [open, setOpen] = useState(false)
   const set = (k) => (v) => onChange({ ...value, [k]: v })
+  const reset = () => onChange(NO_FILTERS)
   const selects = [['groupId', 'Groupe', 'Tous les groupes', groups], ['teacherId', 'Enseignant', 'Tous les enseignants', teachers], ['roomId', 'Salle', 'Toutes les salles', rooms], ['subjectId', 'Matière', 'Toutes les matières', subjects]]
-  const [open, setOpen] = useState(false) // téléphone : seul le groupe reste visible
-  const active = ['teacherId', 'roomId', 'subjectId', 'q'].filter((k) => value[k]).length + (value.status !== 'all')
-  const fold = open ? 'max-md:order-1' : 'max-md:hidden'
-  const dirty = Object.keys(NO_FILTERS).some((k) => value[k] !== NO_FILTERS[k])
+  const options = (all, list) => <><option value="">{all}</option>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</>
+  // Le groupe et la recherche restent visibles dans leur champ
+  const chips = [
+    ...selects.filter(([k]) => k !== 'groupId' && value[k]).map(([k, label, , list]) => ({ key: k, label: list.find((x) => x.id === value[k])?.name ?? label, remove: () => set(k)('') })),
+    ...(value.status !== 'all' ? [{ key: 'status', label: STATUS.find((s) => s.value === value.status).label, remove: () => set('status')('all') }] : []),
+  ]
+
   return (
-    <div className="no-print panel flex flex-col gap-3 p-3">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+    <div className="no-print panel flex flex-col gap-3 p-3 sm:p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 md:grid-cols-2 lg:grid-cols-5">
+        <SearchBar value={value.q} onChange={set('q')} placeholder="Rechercher…" label="Rechercher une séance" className="col-span-2 lg:col-span-1" />
         {selects.map(([k, label, all, list]) => (
-          <select key={k} aria-label={`Filtrer par ${label.toLowerCase()}`} value={value[k]} onChange={(e) => set(k)(e.target.value)} className={`field ${k === 'groupId' ? '' : fold} ${value[k] ? 'border-secondary bg-violet-50 font-medium' : ''}`}>
-            <option value="">{all}</option>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+          <select key={k} aria-label={`Filtrer par ${label.toLowerCase()}`} value={value[k]} onChange={(e) => set(k)(e.target.value)} className={`field ${k === 'groupId' ? '' : 'max-md:hidden'} ${value[k] ? 'border-secondary bg-violet-50 font-medium' : ''}`}>{options(all, list)}</select>
         ))}
-        <button type="button" className={`btn-outline md:hidden ${active ? 'border-secondary! text-secondary!' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}><SlidersHorizontal size={16} />Filtres{active > 0 && ` (${active})`}</button>
-        <SearchBar value={value.q} onChange={set('q')} placeholder="Rechercher une séance" className={`col-span-2 lg:col-span-1 ${fold}`} />
+        <FilterButton active={chips.length} onClick={() => setOpen(true)} className="md:hidden" />
       </div>
-      <div className={`flex flex-wrap items-center gap-2 ${open ? "" : "max-md:hidden"}`}>
-        <Segmented label="Statut des créneaux" value={value.status} onChange={set('status')} options={STATUS} />
-        {dirty && <button type="button" className="btn text-secondary hover:bg-violet-50" onClick={() => onChange(NO_FILTERS)}><RotateCcw size={14} />Réinitialiser</button>}
-      </div>
+      <div className="max-md:hidden"><Segmented label="Statut des créneaux" value={value.status} onChange={set('status')} options={STATUS} /></div>
+      <FilterChips items={chips} onReset={reset} />
+      {open && (
+        <FilterSheet result={`Voir ${plural(count, 'séance')}`} canReset={chips.length > 0} onReset={reset} onClose={() => setOpen(false)}>
+          {selects.map(([k, label, all, list]) => <LabeledSelect key={k} label={label} value={value[k]} onChange={(e) => set(k)(e.target.value)}>{options(all, list)}</LabeledSelect>)}
+          <LabeledSelect label="Statut des créneaux" value={value.status} onChange={(e) => set('status')(e.target.value)}>{STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</LabeledSelect>
+        </FilterSheet>
+      )}
     </div>
   )
 }

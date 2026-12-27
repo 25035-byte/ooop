@@ -15,7 +15,7 @@ export default function Popover({ label, trigger, children, className = '', trig
   return (
     <div ref={ref} className="relative">
       <button type="button" className={triggerClass} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>{trigger}</button>
-      {open && <div className={`panel absolute right-0 top-full z-40 mt-1.5 shadow-lg ${className}`}>{children(() => setOpen(false))}</div>}
+      {open && <div className={`menu-in panel absolute right-0 top-full z-40 mt-1.5 shadow-lg ${className}`}>{children(() => setOpen(false))}</div>}
     </div>
   )
 }

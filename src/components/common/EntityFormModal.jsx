@@ -8,8 +8,8 @@ export default function EntityFormModal({ title, fields, defaults, onSubmit, onC
   const form = useForm({ defaultValues: defaults })
   const id = useId()
   return (
-    <Modal title={title} onClose={onClose} footer={<>
-      <button type="button" className="btn-outline" onClick={onClose}>Annuler</button>
+    <Modal title={title} onClose={onClose} dirty={form.formState.isDirty} footer={(close) => <>
+      <button type="button" className="btn-outline" onClick={close}>Annuler</button>
       <button type="submit" form={id} className="btn-primary">Enregistrer</button>
     </>}>
       <FormProvider {...form}>

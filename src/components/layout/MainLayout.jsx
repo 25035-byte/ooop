@@ -25,7 +25,7 @@ export default function MainLayout() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header onMenu={() => setMobileOpen(true)} />
-        <main className="mx-auto w-full max-w-[1600px] flex-1 p-3 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:p-6"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
+        <main className="mx-auto w-full max-w-[1600px] flex-1 p-3 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:p-6"><Suspense fallback={<PageSkeleton />}><div key={pathname} className="page-in"><Outlet /></div></Suspense></main>
         {nav.length > 1 && <BottomNav pathname={pathname} onMore={() => setMobileOpen(true)} />}
       </div>
     </div>

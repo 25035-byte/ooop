@@ -20,7 +20,7 @@ export default function Students() {
         { name: 'groupId', label: 'Groupe', type: 'select', options, required: true }, { name: 'email', label: 'E-mail', type: 'email', required: true, full: true },
       ]}
       columns={[
-        { key: 'name', label: 'Étudiant', render: (s) => <><span className="block font-medium">{s.name}</span><span className="block text-[13px] text-muted">{s.email}</span></> },
+        { key: 'name', label: 'Étudiant', render: (s) => <><span className="block font-medium">{s.name}</span><span className="block text-sm text-muted">{s.email}</span></> },
         { key: 'code', label: 'Matricule' },
         { key: 'group', label: 'Groupe', sort: (s) => G[s.groupId]?.name ?? '', render: (s) => (G[s.groupId] ? <Badge tone="blue">{G[s.groupId].name}</Badge> : <Badge tone="orange">Sans groupe</Badge>) },
         { key: 'level', label: 'Niveau', sort: (s) => G[s.groupId]?.level ?? '', render: (s) => G[s.groupId]?.level ?? '—' },

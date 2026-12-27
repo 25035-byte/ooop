@@ -43,7 +43,7 @@ export default function Dashboard() {
               </div>
               {n > 0 ? <ul className="divide-y divide-line">
                 {conflicts.list.slice(0, 4).map((c, i) => (
-                  <li key={i}><Link to={`/emplois-du-temps?seance=${c.ids[0]}`} className="block px-4 py-2.5 hover:bg-slate-50"><span className="block">{c.message}</span><span className="text-[13px] text-muted">{slotLabel(c.day, c.slot)}</span></Link></li>
+                  <li key={i}><Link to={`/emplois-du-temps?seance=${c.ids[0]}`} className="block px-4 py-2.5 hover:bg-slate-50"><span className="block">{c.message}</span><span className="text-sm text-muted">{slotLabel(c.day, c.slot)}</span></Link></li>
                 ))}
               </ul> : <p className="px-4 py-4 text-muted">Le planning respecte toutes les contraintes.</p>}
               <Link to="/emplois-du-temps" className="flex items-center justify-between border-t border-line px-4 py-3 font-medium text-secondary hover:bg-violet-50">Ouvrir l'emploi du temps<ArrowRight size={16} /></Link>
@@ -52,7 +52,7 @@ export default function Dashboard() {
             <section className="panel">
               <h2 className="border-b border-line px-4 py-3 font-semibold">Activités récentes</h2>
               {activities.length ? <ul className="space-y-3.5 p-4">
-                {activities.slice(0, 7).map((a) => <li key={a.id} className="flex gap-3"><ActivityIcon type={a.type} /><span className="min-w-0"><span className="block">{a.text}</span><span className="text-[13px] text-muted">{timeAgo(a.at)}</span></span></li>)}
+                {activities.slice(0, 7).map((a) => <li key={a.id} className="flex gap-3"><ActivityIcon type={a.type} /><span className="min-w-0"><span className="block">{a.text}</span><span className="text-sm text-muted">{timeAgo(a.at)}</span></span></li>)}
               </ul> : <EmptyState title="Aucune activité" />}
             </section>
         </div>

@@ -46,7 +46,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
         <div className={`flex h-[84px] items-center border-b border-line ${collapsed ? 'justify-center' : 'px-4'}`}><Logo compact={collapsed} /></div>
         <Links compact={collapsed} />
         <div className="border-t border-line p-3">
-          {!collapsed && <p className="px-3 pb-2 text-[13px] text-muted">{INSTITUTION}</p>}
+          {!collapsed && <p className="px-3 pb-2 text-sm text-muted">{INSTITUTION}</p>}
           <button type="button" onClick={onToggle} aria-label={collapsed ? 'Déplier le menu' : 'Réduire le menu'} className={`flex h-10 w-full items-center gap-3 rounded-md px-3 text-slate-600 hover:bg-slate-100 hover:text-ink ${collapsed ? 'justify-center' : ''}`}>
             {collapsed ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} />Réduire le menu</>}
           </button>
@@ -54,14 +54,14 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
       </aside>
 
       <dialog ref={drawer} aria-label="Menu" onClose={onMobileClose} onClick={(e) => e.target === drawer.current && onMobileClose()}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface p-0 backdrop:bg-slate-900/50 lg:hidden">
+        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface p-0 backdrop:bg-black/50 lg:hidden">
         <div className="flex h-full flex-col">
           <div className="flex h-[84px] items-center justify-between border-b border-line pl-4 pr-3">
             <Logo />
             <button type="button" onClick={onMobileClose} aria-label="Fermer le menu" className="grid size-11 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><X size={20} /></button>
           </div>
           <Links onNavigate={onMobileClose} />
-          <label className="border-t border-line p-4 text-[13px] text-slate-600">
+          <label className="border-t border-line p-4 text-sm text-slate-600">
             Année universitaire
             <select value={year} onChange={(e) => setYear(e.target.value)} className="field mt-1.5">{ACADEMIC_YEARS.map((y) => <option key={y}>{y}</option>)}</select>
           </label>

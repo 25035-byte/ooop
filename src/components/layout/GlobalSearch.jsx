@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { BookOpen, CalendarDays, DoorOpen, GraduationCap, UserRound, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
-import { DAYS, normalize } from '../../utils/scheduling'
+import { DAYS, matches } from '../../utils/scheduling'
 import SearchBar from '../common/SearchBar'
 import { navFor } from './nav'
 
@@ -18,9 +18,8 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
   const box = useRef(null)
 
   const results = useMemo(() => {
-    const n = normalize(q.trim())
-    if (!n) return []
-    const pick = (list, max, text, map) => list.filter((x) => normalize(text(x)).includes(n)).slice(0, max).map(map)
+    if (!q.trim()) return []
+    const pick = (list, max, text, map) => list.filter((x) => matches(text(x), q)).slice(0, max).map(map)
     const link = (path, name) => `${path}?q=${encodeURIComponent(name)}`
     return [
       ...pick(navFor(user.role), 3, (p) => p.label, (p) => ({ icon: p.icon, title: p.label, sub: 'Page', to: p.path })),
@@ -53,13 +52,13 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
       <SearchBar value={q} onChange={(v) => { setQ(v); setOpen(true); setActive(0) }} onFocus={() => setOpen(true)} onKeyDown={onKeyDown} autoFocus={autoFocus}
         placeholder="Rechercher…" label="Recherche globale" role="combobox" aria-expanded={open && !!q} aria-controls="global-results" aria-activedescendant={open && results.length ? `gr-${active}` : undefined} />
       {open && q.trim() && (
-        <ul id="global-results" role="listbox" className="panel absolute right-0 top-full z-40 mt-1.5 max-h-96 w-full min-w-72 overflow-y-auto p-1 shadow-lg">
+        <ul id="global-results" role="listbox" className="menu-in panel absolute right-0 top-full z-40 mt-1.5 max-h-96 w-full min-w-72 overflow-y-auto p-1 shadow-lg">
           {!results.length && <li className="px-3 py-6 text-center text-muted">Aucun résultat pour « {q} »</li>}
           {results.map((r, i) => (
             <li key={r.to + i} id={`gr-${i}`} role="option" aria-selected={i === active} onClick={() => go(r)} onMouseEnter={() => setActive(i)}
               className={`flex cursor-pointer items-center gap-3 rounded px-3 py-2 ${i === active ? 'bg-violet-50' : ''}`}>
               <r.icon size={16} className="shrink-0 text-slate-500" />
-              <span className="min-w-0"><span className="block truncate font-medium">{r.title}</span><span className="block truncate text-[13px] text-muted">{r.sub}</span></span>
+              <span className="min-w-0"><span className="block truncate font-medium">{r.title}</span><span className="block truncate text-sm text-muted">{r.sub}</span></span>
             </li>
           ))}
         </ul>

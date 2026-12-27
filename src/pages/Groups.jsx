@@ -22,7 +22,7 @@ export default function Groups() {
       ]}
       columns={[
         { key: 'name', label: 'Groupe', render: (g) => <span className="font-medium">{g.name}</span> }, { key: 'level', label: 'Niveau', render: (g) => <Badge tone="blue">{g.level}</Badge> },
-        { key: 'specialty', label: 'Spécialité' }, { key: 'students', label: 'Effectif', render: (g) => <><span className="block">{plural(g.students, 'étudiant')}</span><span className="block text-[13px] text-muted">{plural(enrolled(g), 'inscrit')}</span></> }, { key: 'hours', label: 'Volume planifié', sort: hours, render: (g) => `${fmt(hours(g))} h / sem.` },
+        { key: 'specialty', label: 'Spécialité' }, { key: 'students', label: 'Effectif', render: (g) => <><span className="block">{plural(g.students, 'étudiant')}</span><span className="block text-sm text-muted">{plural(enrolled(g), 'inscrit')}</span></> }, { key: 'hours', label: 'Volume planifié', sort: hours, render: (g) => `${fmt(hours(g))} h / sem.` },
       ]}
       extraActions={(g) => <><Link className="btn-icon" title="Étudiants" aria-label={`Étudiants de ${g.name}`} to={`/etudiants?q=${encodeURIComponent(g.name)}`}><UserRound size={16} /></Link><Link className="btn-icon" title="Emploi du temps" aria-label={`Emploi du temps de ${g.name}`} to={`/emplois-du-temps?groupe=${g.id}`}><CalendarDays size={16} /></Link></>}
     />

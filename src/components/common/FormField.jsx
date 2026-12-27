@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { useFormContext } from 'react-hook-form'
 
 const REQ = 'Ce champ est obligatoire'
@@ -30,7 +31,7 @@ export default function FormField({ name, label, type = 'text', options = [], re
       ) : type === 'checkboxes' ? (
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
           {opts.map((o) => (
-            <label key={o.value} className="flex items-center gap-2 py-0.5"><input type="checkbox" value={o.value} {...reg} className="size-4 accent-secondary" />{o.label}</label>
+            <label key={o.value} className="flex items-center gap-2.5 py-1 pointer-coarse:min-h-11"><input type="checkbox" value={o.value} {...reg} className="size-4.5 accent-brand" />{o.label}</label>
           ))}
         </div>
       ) : type === 'textarea' ? (
@@ -38,7 +39,7 @@ export default function FormField({ name, label, type = 'text', options = [], re
       ) : (
         <input type={type} step={type === 'number' ? 'any' : undefined} {...reg} {...a11y} {...rest} placeholder={placeholder} className={cls} />
       )}
-      {(error || hint) && <p id={`${id}-m`} className={`mt-1 text-[13px] ${error ? 'text-danger' : 'text-muted'}`}>{error?.message || hint}</p>}
+      {(error || hint) && <p id={`${id}-m`} className={`mt-1.5 flex items-start gap-1.5 text-sm ${error ? 'font-medium text-danger' : 'text-muted'}`}>{error && <CircleAlert size={15} className="mt-0.5 shrink-0" />}{error?.message || hint}</p>}
     </div>
   )
 }

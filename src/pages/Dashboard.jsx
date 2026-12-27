@@ -25,7 +25,7 @@ export default function Dashboard() {
         <StatCard icon={CalendarCheck} tone="green" label="Salles disponibles" value={open.length - busy} detail={when} to="/salles" />
         <StatCard icon={Building2} tone="red" label="Salles occupées" value={busy} detail={when} to="/emplois-du-temps" />
         <StatCard icon={Users} tone="amber" label="Groupes" value={groups.length} detail={plural(new Set(groups.map((g) => g.level)).size, 'niveau', 'niveaux')} to="/groupes" />
-        <StatCard icon={BookOpen} tone="blue" label="Matières" value={subjects.length} detail={`${fmt(subjects.reduce((x, y) => x + Number(y.weeklyHours), 0))} h prévues / sem.`} to="/matieres" />
+        <StatCard icon={BookOpen} tone="blue" label="Matières" value={subjects.length} detail={`${fmt(subjects.reduce((x, y) => x + Number(y.weeklyHours) * y.groupIds.length, 0))} h prévues / sem.`} to="/matieres" />
       </div>
 
       {sessions.length === 0 ? (

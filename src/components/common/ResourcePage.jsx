@@ -16,6 +16,7 @@ import { useToast } from './Toast'
 /**
  * Page de gestion CRUD commune : recherche, filtres, tableau, formulaire, suppression confirmée.
  * protect(row, nbSéances) : renvoie la raison qui interdit la suppression, sinon null.
+ * summary : texte, ou fonction (lignes affichées) => contenu.
  * filters : [{ key, label, options, test(row, value) }]
  */
 export default function ResourcePage({ collection, one, feminine, columns, fields, blank, searchText, filters, onOpen, unique = 'name', extraActions, summary, protect }) {
@@ -54,7 +55,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
 
   return (
     <div className="space-y-4">
-      {summary && <p className="text-muted">{summary}</p>}
+      {typeof summary === 'function' ? summary(shown) : summary && <p className="text-muted">{summary}</p>}
       <section className="panel overflow-hidden">
         <div className="space-y-3 border-b border-line p-3 sm:p-4">
           <div className="flex flex-wrap items-center gap-2.5">

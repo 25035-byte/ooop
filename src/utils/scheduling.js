@@ -1,3 +1,5 @@
+import { SESSION_TYPES } from '../data/mockData'
+
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 // Plages horaires de l'année, modifiables dans la page « Plages horaires ».
 // Liste unique partagée : DataContext la met à jour avec setSlots().
@@ -14,6 +16,8 @@ export const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]))
 export const fmt = (n, d = 1) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d })
 export const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 export const normalize = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+/** Durée exacte : 2,667 → « 2 h 40 ». */
+export const fmtH = (n) => { const m = Math.round(n * 60); return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` }
 /** Tous les mots cherchés doivent être présents, dans n'importe quel ordre et sans tenir compte des accents. */
 export const matches = (text, q) => { const t = normalize(text); return normalize(q).split(/\s+/).every((w) => t.includes(w)) }
 export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -84,4 +88,18 @@ export function nextSlot(now = new Date()) {
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
   const today = day < DAYS.length && SLOTS.find((s) => s.end > time)
   return today ? { day, slot: today.id } : { day: day + 1 < DAYS.length ? day + 1 : 0, slot: SLOTS[0].id }
+}
+
+/**
+ * Heures hebdomadaires d'une matière. « Heures par semaine » s'entend pour chaque groupe :
+ * prévu = heures × groupes ; planifié = durée réelle des séances. Un groupe non associé mais planifié compte aussi.
+ */
+export function subjectHours(subject, sessions) {
+  const own = sessions.filter((s) => s.subjectId === subject.id)
+  const ids = [...new Set([...subject.groupIds, ...own.map((s) => s.groupId)])]
+  const groups = ids.map((id) => ({ id, planned: hoursOf(own.filter((s) => s.groupId === id)), expected: subject.groupIds.includes(id) ? Number(subject.weeklyHours) : 0 }))
+  return {
+    count: own.length, groups, planned: hoursOf(own), expected: subject.groupIds.length * Number(subject.weeklyHours),
+    byType: Object.fromEntries(SESSION_TYPES.map((t) => [t, hoursOf(own.filter((s) => s.type === t))])),
+  }
 }

@@ -79,8 +79,8 @@ export default function Header({ onMenu }) {
         </select>
         <ThemeToggle className="max-sm:hidden" />
         <Notifications />
-        <Popover label="Profil utilisateur" className="w-72" triggerClass="flex h-11 items-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
-          trigger={<><span className="grid size-8 place-items-center rounded-full bg-brand text-xs font-semibold text-white">{initials}</span><ChevronDown size={14} className="hidden text-slate-500 sm:block" /></>}>
+        <Popover label="Profil utilisateur" className="w-72" triggerClass="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
+          trigger={<><span className="grid size-7 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">{initials}</span><ChevronDown size={14} className="hidden text-slate-500 sm:block" /></>}>
           {(close) => <>
             <div className="border-b border-line px-4 py-3"><p className="font-semibold">{user.name}</p><p className="text-sm text-muted">{ROLES[user.role].label}</p><p className="truncate text-sm text-muted">{user.email}</p></div>
             <div className="p-1">
@@ -93,7 +93,7 @@ export default function Header({ onMenu }) {
           </>}
         </Popover>
         {page && !teacher && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
-          <span className="grid size-8 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={18} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
+          <span className="grid size-7 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={17} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
         </Link>}
       </div>
       {searching && <div className="border-t border-line p-3 xl:hidden"><GlobalSearch autoFocus onDone={() => setSearching(false)} /></div>}

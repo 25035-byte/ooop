@@ -16,5 +16,5 @@ export const NAV = [
   { path: '/comptes', label: 'Comptes', short: 'Comptes', icon: ShieldCheck, action: add('/comptes', 'Nouveau compte'), roles: ['admin'] },
 ]
 
-/** Pages visibles selon le rôle. L'enseignant ne voit que son emploi du temps. */
-export const navFor = (role) => NAV.filter((n) => (role === 'enseignant' ? n.path === '/emplois-du-temps' : !n.roles || n.roles.includes(role)))
+/** Pages visibles selon le rôle. L'enseignant voit son emploi du temps et ses matières. */
+export const navFor = (role) => NAV.filter((n) => (role === 'enseignant' ? ['/emplois-du-temps', '/matieres'].includes(n.path) : !n.roles || n.roles.includes(role)))

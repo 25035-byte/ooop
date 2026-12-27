@@ -14,7 +14,7 @@ export const useAuth = () => useContext(Ctx)
 export const ROLES = {
   admin: { label: 'Administrateur', tone: 'blue', text: 'Accès complet et gestion des comptes' },
   scolarite: { label: 'Scolarité', tone: 'green', text: 'Gère toutes les données et les emplois du temps' },
-  enseignant: { label: 'Enseignant', tone: 'orange', text: 'Consulte son emploi du temps et règle ses disponibilités' },
+  enseignant: { label: 'Enseignant', tone: 'orange', text: 'Voit son emploi du temps, note ses séances (1 / 0) et règle ses disponibilités' },
 }
 const clean = (email) => email.trim().toLowerCase()
 

@@ -16,6 +16,7 @@ const Classrooms = lazy(() => import('./pages/Classrooms'))
 const Subjects = lazy(() => import('./pages/Subjects'))
 const Groups = lazy(() => import('./pages/Groups'))
 const Timetable = lazy(() => import('./pages/Timetable'))
+const MySubjects = lazy(() => import('./pages/MySubjects'))
 const Accounts = lazy(() => import('./pages/Accounts'))
 const Periods = lazy(() => import('./pages/Periods'))
 
@@ -23,6 +24,9 @@ const Periods = lazy(() => import('./pages/Periods'))
 const Router = IS_PREVIEW ? MemoryRouter : BrowserRouter
 // Anciens liens en /#/page
 if (!IS_PREVIEW && location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))
+
+/** L'enseignant note ses séances ; les autres gèrent les matières. */
+const SubjectsByRole = () => (useAuth().user.role === 'enseignant' ? <MySubjects /> : <Subjects />)
 
 /** Rien n'est affiché de l'application sans connexion. */
 function Gate({ children }) {
@@ -44,7 +48,7 @@ export default function App() {
               <Route path="enseignants" element={<Teachers />} />
               <Route path="etudiants" element={<Students />} />
               <Route path="salles" element={<Classrooms />} />
-              <Route path="matieres" element={<Subjects />} />
+              <Route path="matieres" element={<SubjectsByRole />} />
               <Route path="groupes" element={<Groups />} />
               <Route path="emplois-du-temps" element={<Timetable />} />
               <Route path="plages" element={<Periods />} />

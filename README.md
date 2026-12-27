@@ -48,7 +48,7 @@ Au premier lancement, l'application demande de créer le compte **administrateur
 | --- | --- |
 | Administrateur | Tout, y compris les comptes |
 | Scolarité | Toutes les données et les emplois du temps |
-| Enseignant | Son emploi du temps (consultation) et ses disponibilités |
+| Enseignant | Son emploi du temps (consultation), ses disponibilités et ses séances réalisées |
 
 Les comptes sont enregistrés dans le navigateur (mots de passe hachés, PBKDF2). C'est une version de démonstration : sans serveur, elle ne protège pas de vraies données et les comptes ne passent pas d'un appareil à l'autre. Pour la production, remplacer `context/AuthContext.jsx` par un service comme Supabase Auth.
 
@@ -62,4 +62,4 @@ Les créneaux de la journée (P1 à P5 au départ) se gèrent dans la page « Pl
 
 ## Séances réalisées
 
-Dans « Matières », chaque séance de la semaine est notée 1 (le professeur a enseigné) ou 0 (sinon). Les notes sont enregistrées par semaine ; une semaine future ne peut pas être notée.
+Dans « Matières », le professeur note chacune de ses séances de la semaine : 1 s'il a enseigné, 0 sinon. L'administrateur et la scolarité consultent le résultat. Les notes sont enregistrées par semaine ; une semaine future ne peut pas être notée.

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo } from 'react'
 import * as mock from '../data/mockData'
 import { clearStorage, useLocalStorage } from '../hooks/useLocalStorage'
 import { useAuth } from './AuthContext'
-import { byId, findConflicts, setSlots, slotKey, uid } from '../utils/scheduling'
+import { byId, findConflicts, hoursOf, setSlots, slotKey, uid } from '../utils/scheduling'
 
 const Ctx = createContext(null)
 export const useData = () => useContext(Ctx)
@@ -101,8 +101,15 @@ export function DataProvider({ children }) {
   }
 
   const isRealised = (sessionId, week) => (realised[`${sessionId}@${week}`] ? 1 : 0)
+  /** Seul le professeur de la séance peut noter 1 ou 0. */
+  const canMark = (session) => user.role === 'enseignant' && !!user.teacherId && session?.teacherId === user.teacherId
+  /** Heures réalisées depuis le début, toutes semaines notées. */
+  const realisedHours = (list) => {
+    const marks = Object.keys(realised).map((k) => k.split('@')[0])
+    return list.reduce((n, s) => n + marks.filter((m) => m === s.id).length * hoursOf([s]), 0)
+  }
   const setSessionRealised = (sessionId, week, value) => {
-    if (!canEdit) return
+    if (!canMark(allSessions.find((s) => s.id === sessionId))) return
     setRealised((r) => { const next = { ...r }; if (value) next[`${sessionId}@${week}`] = 1; else delete next[`${sessionId}@${week}`]; return next })
   }
 
@@ -127,7 +134,7 @@ export function DataProvider({ children }) {
   return (
     <Ctx.Provider value={{
       teachers, rooms, subjects, groups, students, periods, sessions, ...maps, maps, conflicts, activities,
-      canEdit, year, setYear, notifications, markRead, save, remove, usage, reset, realised, isRealised, setSessionRealised,
+      canEdit, year, setYear, notifications, markRead, save, remove, usage, reset, isRealised, realisedHours, canMark, setSessionRealised,
     }}>
       {children}
     </Ctx.Provider>

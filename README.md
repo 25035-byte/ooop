@@ -38,7 +38,7 @@ src/
 
 ## Affichage
 
-Le mode sombre suit l'appareil, puis le choix fait avec le bouton lune / soleil. Les couleurs sont des variables dans `src/index.css` (`@theme` et `.dark`).
+L'application est blanche par défaut. Le bouton lune / soleil active le mode sombre. Les couleurs sont des variables dans `src/index.css` (`@theme` et `.dark`).
 
 ## Comptes et rôles
 

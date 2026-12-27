@@ -1,20 +1,18 @@
 import { useSyncExternalStore } from 'react'
 
-// Thème clair / sombre : suit l'appareil tant que l'utilisateur n'a pas choisi.
+// Thème blanc par défaut ; le mode sombre ne s'active que si l'utilisateur le choisit.
 // index.html applique la même règle avant l'affichage pour éviter un flash blanc.
-const KEY = 'optiplan:auth:theme' // préfixe auth: conservé par « Réinitialiser la démo »
-const media = window.matchMedia('(prefers-color-scheme: dark)')
+const KEY = 'optiplan:auth:mode' // préfixe auth: conservé par « Réinitialiser la démo »
 const listeners = new Set()
 let choice = null
 try { choice = localStorage.getItem(KEY) } catch { /* stockage indisponible */ }
 
-const isDark = () => (choice ? choice === 'dark' : media.matches)
+const isDark = () => choice === 'dark'
 function apply() {
   document.documentElement.classList.toggle('dark', isDark())
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#151a2d' : '#ffffff')
   listeners.forEach((l) => l())
 }
-media.addEventListener('change', apply)
 apply()
 
 export function useTheme() {

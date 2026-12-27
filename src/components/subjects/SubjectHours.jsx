@@ -4,7 +4,7 @@ import { fmtH, slotLabel, subjectHours } from '../../utils/scheduling'
 import Modal from '../common/Modal'
 import { Badge, Meter } from '../common/ui'
 
-export const TypeHours = ({ byType }) => <>{Object.entries(byType).filter(([, h]) => h > 0).map(([t, h]) => `${t} ${fmtH(h)}`).join(' · ')}</>
+export const TypeHours = ({ byType }) => <>{Object.entries(byType).filter(([, h]) => h > 0).map(([t, h]) => `${t}\u00a0${fmtH(h)}`).join(' · ')}</>
 
 /** Reste à planifier, complet ou dépassement. */
 export function HoursStatus({ planned, expected }) {

@@ -17,7 +17,7 @@ export const fmt = (n, d = 1) => Number(n).toLocaleString('fr-FR', { maximumFrac
 export const plural = (n, one, many = `${one}s`) => `${n} ${n > 1 ? many : one}`
 export const normalize = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Durée exacte : 2,667 → « 2 h 40 ». */
-export const fmtH = (n) => { const m = Math.round(n * 60); return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` }
+export const fmtH = (n) => { const m = Math.round(n * 60); return `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}` }
 /** Tous les mots cherchés doivent être présents, dans n'importe quel ordre et sans tenir compte des accents. */
 export const matches = (text, q) => { const t = normalize(text); return normalize(q).split(/\s+/).every((w) => t.includes(w)) }
 export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { LoaderCircle, LogOut } from 'lucide-react'
-import logo from '../assets/logo-supnum.png'
+import SupnumLogo from '../components/common/SupnumLogo'
 import PasswordForm from '../components/auth/PasswordForm'
 import FormField from '../components/common/FormField'
 import ThemeToggle from '../components/common/ThemeToggle'
@@ -14,7 +14,7 @@ function Screen({ title, text, children }) {
       <ThemeToggle className="absolute! right-3 top-3" />
       <div className="w-full max-w-sm">
         <div className="mb-5 flex flex-col items-center text-center">
-          <img src={logo} alt="SupNum, Institut Supérieur du Numérique" width="112" height="112" className="size-28" />
+          <SupnumLogo size={112} className="size-28" />
           <p className="mt-2 text-xl font-bold tracking-tight">OptiPlan</p>
         </div>
         <section className="panel p-5 sm:p-6">

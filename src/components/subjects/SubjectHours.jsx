@@ -1,7 +1,8 @@
 import { useData } from '../../context/DataContext'
 import { fmtH, hoursOf, subjectHours } from '../../utils/scheduling'
-import { isCommon } from './fields'
-import { SessionMarks, WeekNav } from './Realised'
+import WeekNav from '../common/WeekNav'
+import { specialtyText } from './fields'
+import { SessionMarks } from './Realised'
 import Modal from '../common/Modal'
 import { Badge, Meter } from '../common/ui'
 
@@ -15,22 +16,23 @@ export function HoursStatus({ planned, expected }) {
 }
 
 /** Toutes les heures hebdomadaires d'une matière : total, par type, par groupe et séances. */
-export default function SubjectHours({ id, week, onClose }) {
-  const { S, T, G, sessions, isRealised, realisedHours } = useData()
+export default function SubjectHours({ id, onClose }) {
+  const { S, T, G, weekSessions, yearSessions, week, isRealised, realisedHours } = useData()
   const s = S[id]
   if (!s) return null
-  const h = subjectHours(s, sessions)
+  const h = subjectHours(s, weekSessions)
   const list = h.sessions
   const done = list.filter((x) => isRealised(x.id, week.key))
   return (
-    <Modal title={s.name} subtitle={`${s.code} · ${isCommon(s) ? 'Tronc commun' : `Spécialité ${s.track}`} · ${T[s.teacherId]?.name ?? 'Non attribuée'}`} onClose={onClose}
+    <Modal title={s.name} subtitle={`${s.code} · ${s.level || 'Niveau à préciser'} · ${specialtyText(s)} · ${T[s.teacherId]?.name ?? 'Non attribuée'}`} onClose={onClose}
       footer={<button type="button" className="btn-primary" onClick={onClose}>Fermer</button>}>
       <div className="space-y-6">
         <dl className="grid grid-cols-3 gap-2">
           {Object.entries(h.byType).map(([t, v]) => <div key={t} className="rounded-xl bg-slate-50 px-3 py-2.5"><dt className="text-sm text-muted">{t}</dt><dd className="text-xl font-bold">{fmtH(v)}</dd></div>)}
         </dl>
         <section>
-          <h3 className="mb-2 font-semibold">Heures par groupe et par semaine</h3>
+          <div className="mb-3"><WeekNav /></div>
+          <h3 className="mb-2 font-semibold">Heures par groupe, cette semaine-là</h3>
           {h.groups.length ? (
             <ul className="space-y-3">
               {h.groups.map((g) => (
@@ -45,14 +47,13 @@ export default function SubjectHours({ id, week, onClose }) {
         </section>
         <section>
           <h3 className="font-semibold">Séances réalisées</h3>
-          <p className="mb-2 text-sm text-muted">{week.started ? 'Noté par le professeur : 1 s’il a enseigné, 0 sinon.' : "Cette année universitaire n'a pas encore commencé."}</p>
-          <div className="mb-2 rounded-xl bg-slate-50 px-1 py-1"><WeekNav week={week} /></div>
+          <p className="mb-2 text-sm text-muted">{week.markable ? 'Noté par le professeur : 1 s’il a enseigné, 0 sinon.' : 'Semaine à venir : le professeur pourra noter ses séances à partir du lundi.'}</p>
           {list.length ? (
             <>
               <SessionMarks sessions={list} week={week} />
-              <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-3 font-semibold"><span>Cette semaine : {fmtH(hoursOf(done))} / {fmtH(h.planned)}</span><span>Total de l'année : {fmtH(realisedHours(list))}</span></p>
+              <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line pt-3 font-semibold"><span>Cette semaine : {fmtH(hoursOf(done))} / {fmtH(h.planned)}</span><span>Total de l'année : {fmtH(realisedHours(yearSessions.filter((x) => x.subjectId === id)))}</span></p>
             </>
-          ) : <p className="text-muted">Aucune séance planifiée cette année.</p>}
+          ) : <p className="text-muted">Aucune séance planifiée cette semaine.</p>}
         </section>
       </div>
     </Modal>

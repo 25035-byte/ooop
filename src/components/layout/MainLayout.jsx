@@ -7,7 +7,7 @@ import { PageSkeleton } from '../common/ui'
 import BottomNav from './BottomNav'
 import Header from './Header'
 import { weekLabel } from '../common/time'
-import { NAV, navFor } from './nav'
+import { NAV, WEEK_PAGES, navFor } from './nav'
 import Sidebar from './Sidebar'
 
 export default function MainLayout() {
@@ -31,7 +31,7 @@ export default function MainLayout() {
         <Header onMenu={() => setMobileOpen(true)} />
         <main className="mx-auto w-full max-w-[1600px] flex-1 p-3 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] sm:p-6"><Suspense fallback={<PageSkeleton />}><div key={pathname} className="page-in">
           {/* Téléphone : le titre est dans la page, l'en-tête garde la place du logo complet */}
-          <div className="no-print mb-3 px-1 md:hidden"><h1 className="text-[22px] font-bold leading-7 tracking-tight">{page?.label ?? 'Page introuvable'}</h1><p className="text-sm text-muted">{weekLabel()}<span className="max-[359px]:hidden"> · {year}</span></p></div>
+          <div className="no-print mb-3 px-1 md:hidden"><h1 className="text-[22px] font-bold leading-7 tracking-tight">{page?.label ?? 'Page introuvable'}</h1><p className="text-sm text-muted">{WEEK_PAGES.includes(pathname) ? `Année ${year}` : <>{weekLabel()}<span className="max-[359px]:hidden"> · {year}</span></>}</p></div>
           <Outlet />
         </div></Suspense></main>
         {nav.length > 1 && <BottomNav pathname={pathname} onMore={() => setMobileOpen(true)} />}

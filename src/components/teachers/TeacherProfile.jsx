@@ -20,7 +20,7 @@ export default function TeacherProfile({ id, onClose }) {
         <div className="space-y-5">
           <ul className="space-y-2"><li className="flex items-center gap-2.5"><Mail size={15} className="text-slate-500" /><span className="break-all">{t.email}</span></li><li className="flex items-center gap-2.5"><Phone size={15} className="text-slate-500" />{t.phone || '—'}</li></ul>
           <div><div className="mb-1.5 flex justify-between text-sm"><span className="text-muted">Charge hebdomadaire</span><span><strong>{fmt(h)} h</strong> / {fmt(t.maxHours)} h</span></div><Meter value={h} max={t.maxHours} over={h > t.maxHours} label="Charge hebdomadaire" /></div>
-          <div><h3 className="mb-2 text-sm text-muted">Matières enseignées</h3>{own.length ? <ul className="flex flex-wrap gap-1.5">{own.map((s) => <li key={s.id}><Badge tone="blue">{s.name}</Badge></li>)}</ul> : <p>Aucune matière attribuée</p>}</div>
+          <div><h3 className="mb-2 text-sm text-muted">Matières enseignées</h3>{own.length ? <ul className="flex flex-wrap gap-1.5">{own.map((s) => <li key={s.id}><Badge tone="blue">{s.name}{s.level && ` · ${s.level}`}</Badge></li>)}</ul> : <p>Aucune matière attribuée</p>}</div>
         </div>
         <div>
           <h3 className="mb-2 text-sm text-muted">Disponibilités de la semaine. Cliquez pour modifier.</h3>

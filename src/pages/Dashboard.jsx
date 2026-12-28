@@ -9,7 +9,7 @@ import { useData } from '../context/DataContext'
 import { DAYS, fmt, hoursOf, nextSlot, plural, roomOccupancy, slotLabel, teacherLoad } from '../utils/scheduling'
 
 export default function Dashboard() {
-  const { teachers, students, rooms, groups, subjects, sessions, conflicts, activities, year } = useData()
+  const { teachers, students, rooms, groups, subjects, sessions, yearSessions, conflicts, activities, year } = useData()
   const n = conflicts.list.length
   const open = rooms.filter((r) => r.status !== 'Maintenance')
   const { day, slot } = nextSlot()
@@ -28,7 +28,7 @@ export default function Dashboard() {
         <StatCard icon={BookOpen} tone="blue" label="Matières" value={subjects.length} detail={`${fmt(subjects.reduce((x, y) => x + Number(y.weeklyHours) * y.groupIds.length, 0))} h prévues / sem.`} to="/matieres" />
       </div>
 
-      {sessions.length === 0 ? (
+      {yearSessions.length === 0 ? (
         <div className="panel"><EmptyState title={`Aucune séance en ${year}`} text="Créez une première séance ou choisissez une autre année universitaire." action={<Link className="btn-primary" to="/emplois-du-temps?action=nouveau">Nouvelle séance</Link>} /></div>
       ) : (
         <div className="grid min-w-0 gap-3 sm:gap-5 lg:grid-cols-3">
@@ -43,7 +43,7 @@ export default function Dashboard() {
               </div>
               {n > 0 ? <ul className="divide-y divide-line">
                 {conflicts.list.slice(0, 4).map((c, i) => (
-                  <li key={i}><Link to={`/emplois-du-temps?seance=${c.ids[0]}`} className="block px-4 py-2.5 hover:bg-slate-50"><span className="block">{c.message}</span><span className="text-sm text-muted">{slotLabel(c.day, c.slot)}</span></Link></li>
+                  <li key={i}><Link to={`/emplois-du-temps?seance=${c.ids[0]}&semaine=${c.week}`} className="block px-4 py-2.5 hover:bg-slate-50"><span className="block">{c.message}</span><span className="text-sm text-muted">{slotLabel(c.day, c.slot)}</span></Link></li>
                 ))}
               </ul> : <p className="px-4 py-4 text-muted">Le planning respecte toutes les contraintes.</p>}
               <Link to="/emplois-du-temps" className="flex items-center justify-between border-t border-line px-4 py-3 font-medium text-secondary hover:bg-violet-50">Ouvrir l'emploi du temps<ArrowRight size={16} /></Link>

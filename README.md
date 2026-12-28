@@ -64,7 +64,15 @@ Les créneaux de la journée (P1 à P5 au départ) se gèrent dans la page « Pl
 
 Les groupes sont rangés par niveau (L1, L2, L3…). Chaque niveau est un tronc commun : ses groupes G1, G2, G3 ne dépendent d'aucune spécialité.
 
-Une matière est soit du **tronc commun**, soit d'une **spécialité** (liste `SPECIALTIES` dans `data/mockData.js`).
+## Matières
+
+Chaque matière a **un seul niveau** (`level`) et **une ou plusieurs spécialités** (`specialties`, codes de `data/specialties.js`). Toutes les spécialités cochées = tronc commun. Une matière n'est associée qu'aux groupes de son niveau, et une séance ne peut réunir qu'une matière et un groupe du même niveau.
+
+`utils/upgrade.js` convertit une fois les anciennes données : une matière utilisée dans plusieurs niveaux devient une matière par niveau, ses séances suivent leur groupe.
+
+## Semaines
+
+L'emploi du temps et les matières s'affichent pour la semaine choisie (septembre à juillet). Une séance a lieu chaque semaine sauf celles de `skip` ; si `week` est renseigné (date du lundi), elle n'a lieu que cette semaine-là. `origin` désigne la séance habituelle qu'elle remplace. Les conflits ne sont signalés qu'entre séances d'une même semaine.
 
 ## Séances réalisées
 

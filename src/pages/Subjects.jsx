@@ -2,16 +2,16 @@ import { useState } from 'react'
 import { Clock } from 'lucide-react'
 import ResourcePage from '../components/common/ResourcePage'
 import { Badge } from '../components/common/ui'
-import { BLANK_SUBJECT, TRACK_OPTIONS, isCommon, subjectFields } from '../components/subjects/fields'
+import WeekNav from '../components/common/WeekNav'
+import { BLANK_SUBJECT, SPECIALTY_OPTIONS, isCommon, specialtiesOf, specialtyText, subjectFields } from '../components/subjects/fields'
 import SubjectHours, { HoursStatus, TypeHours } from '../components/subjects/SubjectHours'
-import { RealisedMarks, WeekNav } from '../components/subjects/Realised'
+import { RealisedMarks } from '../components/subjects/Realised'
 import { useData } from '../context/DataContext'
-import { useWeek } from '../hooks/useWeek'
+import { LEVELS } from '../data/mockData'
 import { fmtH, hoursOf, plural, subjectHours } from '../utils/scheduling'
 
 export default function Subjects() {
-  const { sessions, subjects, teachers, groups, T, G, isRealised } = useData()
-  const week = useWeek()
+  const { weekSessions: sessions, week, subjects, teachers, groups, T, G, isRealised, plannedLevels } = useData()
   const groupOptions = groups.map((g) => ({ value: g.id, label: g.name }))
   const names = (s) => s.groupIds.map((id) => G[id]?.name).filter(Boolean)
   const options = teachers.map((t) => ({ value: t.id, label: t.name }))
@@ -24,8 +24,8 @@ export default function Subjects() {
     return rows.length > 0 && (
       <section className="panel p-4" aria-label="Total des heures">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h2 className="font-semibold">Total des heures par semaine <span className="font-normal text-muted">· {plural(rows.length, 'matière')}, tous groupes</span></h2>
-          <div className="max-sm:w-full"><WeekNav week={week} /></div>
+          <h2 className="font-semibold">Total des heures de la semaine <span className="font-normal text-muted">· {plural(rows.length, 'matière')}, tous groupes</span></h2>
+          <div className="max-sm:w-full"><WeekNav /></div>
         </div>
         <dl className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {cards.map(([label, v], i) => <div key={label} className={`rounded-xl px-3 py-2.5 ${i === 2 ? 'bg-green-50' : i < 2 ? 'bg-violet-50' : 'bg-slate-50'}`}><dt className="text-sm text-muted">{label}</dt><dd className="text-[17px] font-bold tabular-nums sm:text-xl">{v}</dd></div>)}
@@ -36,23 +36,23 @@ export default function Subjects() {
   return <>
     <ResourcePage
       collection="subjects" one="matière" feminine unique="code" onOpen={setViewing} summary={totals}
-      searchText={(s) => `${s.code} ${s.name} ${T[s.teacherId]?.name ?? ''} ${names(s).join(' ')} ${isCommon(s) ? 'tronc commun' : `spécialité ${s.track}`}`}
-      filters={[{ key: 'track', label: 'Type', options: [TRACK_OPTIONS[0], { value: 'specialite', label: 'Toutes les spécialités' }, ...TRACK_OPTIONS.slice(1)], test: (s, v) => (v === 'specialite' ? !isCommon(s) : s.track === v) }, { key: 'group', label: 'Groupe', options: groupOptions, test: (s, v) => s.groupIds.includes(v) }, { key: 'teacher', label: 'Enseignant', options, test: (s, v) => s.teacherId === v }]}
+      searchText={(s) => `${s.code} ${s.name} ${T[s.teacherId]?.name ?? ''} ${names(s).join(' ')} ${s.level} ${specialtyText(s)} ${specialtiesOf(s).join(' ')}`}
+      filters={[{ key: 'level', label: 'Niveau', options: LEVELS, test: (s, v) => s.level === v }, { key: 'specialty', label: 'Spécialité', options: [{ value: 'commun', label: 'Tronc commun' }, ...SPECIALTY_OPTIONS], test: (s, v) => (v === 'commun' ? isCommon(s) : s.specialties.includes(v)) }, { key: 'group', label: 'Groupe', options: groupOptions, test: (s, v) => s.groupIds.includes(v) }, { key: 'teacher', label: 'Enseignant', options, test: (s, v) => s.teacherId === v }]}
       blank={BLANK_SUBJECT}
-      fields={subjectFields({ teachers, groups })}
+      fields={subjectFields({ teachers, groups, plannedLevels })}
       columns={[
-        { key: 'name', label: 'Matière', render: (s) => <><span className="block font-medium">{s.name}</span><span className="mt-1 flex flex-wrap gap-1"><Badge tone="blue">{s.code}</Badge>{isCommon(s) ? <Badge>Tronc commun</Badge> : <Badge tone="green">Spécialité</Badge>}</span></> },
+        { key: 'name', label: 'Matière', render: (s) => <><span className="block font-medium">{s.name}</span><span className="mt-1 flex flex-wrap gap-1"><Badge tone="blue">{s.code}</Badge></span></> },
+        { key: 'level', label: 'Niveau et spécialités', sort: (s) => `${s.level} ${specialtyText(s)}`, render: (s) => <span className="flex max-w-44 flex-wrap items-center gap-1">{s.level ? <Badge tone="blue">{s.level}</Badge> : <Badge tone="orange">Niveau à préciser</Badge>}{isCommon(s) ? <Badge>Tronc commun</Badge> : specialtiesOf(s).map((c) => <Badge key={c} tone="green">{c}</Badge>)}</span> },
         { key: 'teacher', label: 'Enseignant', sort: (s) => T[s.teacherId]?.name ?? '', render: (s) => T[s.teacherId]?.name ?? <Badge tone="orange">Non attribuée</Badge> },
         { key: 'groups', label: 'Groupes', sort: (s) => names(s).length, render: (s) => (names(s).length ? <div className="flex max-w-56 flex-wrap gap-1">{names(s).map((n) => <Badge key={n}>{n}</Badge>)}</div> : '—') },
-        { key: 'weeklyHours', label: 'Heures / groupe', render: (s) => fmtH(s.weeklyHours) },
         { key: 'planned', label: 'Heures planifiées', sort: (s) => hours[s.id].planned, render: (s) => {
           const h = hours[s.id]
-          return <><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium tabular-nums">{fmtH(h.planned)} / {fmtH(h.expected)}</span><HoursStatus {...h} /></span><span className="mt-0.5 block text-sm text-muted"><TypeHours byType={h.byType} /></span></>
+          return <><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium tabular-nums">{fmtH(h.planned)} / {fmtH(h.expected)}</span><HoursStatus {...h} /></span><span className="mt-0.5 block text-sm text-muted">{fmtH(s.weeklyHours)} par groupe{h.planned > 0 && ' · '}<TypeHours byType={h.byType} /></span></>
         } },
         { key: 'realised', label: 'Réalisé (1 / 0)', sort: (s) => doneHours(hours[s.id]), render: (s) => <RealisedMarks marks={hours[s.id].sessions.map((x) => isRealised(x.id, week.key))} /> },
       ]}
       extraActions={(s) => <button type="button" className="btn-icon" title="Toutes les heures" aria-label={`Heures de ${s.name}`} onClick={() => setViewing(s)}><Clock size={16} /></button>}
     />
-    {viewing && <SubjectHours id={viewing.id} week={week} onClose={() => setViewing(null)} />}
+    {viewing && <SubjectHours id={viewing.id} onClose={() => setViewing(null)} />}
   </>
 }

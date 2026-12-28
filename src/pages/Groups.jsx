@@ -7,7 +7,7 @@ import { LEVELS } from '../data/mockData'
 import { fmt, hoursOf, plural } from '../utils/scheduling'
 
 export default function Groups() {
-  const { sessions, students, groups, subjects } = useData()
+  const { sessions, students, groups, subjects, plannedLevels } = useData()
   const enrolled = (g) => students.filter((s) => s.groupId === g.id).length
   const hours = (g) => hoursOf(sessions.filter((s) => s.groupId === g.id))
   return (
@@ -16,7 +16,10 @@ export default function Groups() {
       filters={[{ key: 'level', label: 'Niveau', options: LEVELS, test: (g, v) => g.level === v }]}
       blank={{ name: '', level: '', students: 30 }}
       fields={[
-        { name: 'level', label: 'Niveau', type: 'select', options: LEVELS, required: true },
+        { name: 'level', label: 'Niveau', type: 'select', options: LEVELS, required: true, rules: { validate: (v, all) => {
+          const other = all.id ? plannedLevels('groups', all.id).filter((l) => l !== v) : []
+          return !other.length || `Ce groupe a des séances de matières de ${other.join(' et ')}. Modifiez-les ou supprimez-les d'abord.`
+        } } },
         { name: 'name', label: 'Nom du groupe', required: true, placeholder: 'L2-G1' },
         { name: 'students', label: "Nombre d'étudiants prévu", hint: 'Sert à vérifier la capacité des salles', type: 'number', required: true, min: 1, rules: { min: { value: 1, message: 'Minimum 1 étudiant' }, max: { value: 500, message: 'Maximum 500 étudiants' } } },
       ]}

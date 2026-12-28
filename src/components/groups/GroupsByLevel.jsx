@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { LEVELS } from '../../data/mockData'
-import { isCommon } from '../subjects/fields'
+import { isCommon, specialtyText } from '../subjects/fields'
 import AddSubjectModal from './AddSubjectModal'
 import { plural } from '../../utils/scheduling'
 
@@ -16,8 +16,8 @@ const nextName = (level, groups) => {
 }
 
 function SubjectList({ title, empty, items, all, onAdd }) {
-  // Spécialités regroupées sous leur nom ; une seule partie sans nom pour le tronc commun
-  const parts = [...new Set(items.map((x) => x.s.track))]
+  // Matières regroupées par spécialités : « DSI, IDS, DWM » ; une seule partie sans nom pour le tronc commun
+  const parts = [...new Set(items.map((x) => specialtyText(x.s)))].sort()
   return (
     <section aria-label={title}>
       <div className="flex items-center justify-between gap-3">
@@ -26,14 +26,14 @@ function SubjectList({ title, empty, items, all, onAdd }) {
       </div>
       {!items.length && <p className="text-sm text-muted">{empty}</p>}
       {parts.map((track) => {
-        const list = items.filter((x) => x.s.track === track), common = isCommon(list[0].s)
+        const list = items.filter((x) => specialtyText(x.s) === track), common = isCommon(list[0].s)
         return (
           <div key={track} className="mt-1.5">
             {!common && <h4 className="mb-1 text-sm text-muted">{track}</h4>}
             <ul className="flex flex-wrap gap-2">
               {list.map(({ s, in: groups }) => (
                 <li key={s.id}><Link to={`/matieres?q=${encodeURIComponent(s.code)}`} className={`inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-lg px-2.5 py-1 text-sm pointer-coarse:min-h-11 ${common ? 'bg-violet-50 hover:bg-violet-100' : 'bg-green-50 hover:bg-green-100'}`}>
-                  <span className="font-medium">{s.name}</span>{groups.length < all.length && <span className="text-muted">({groups.map((g) => g.name.replace(`${g.level}-`, '')).join(', ')})</span>}
+                  <span className="font-medium">{s.name}</span>{groups.length > 0 && groups.length < all.length && <span className="text-muted">({groups.map((g) => g.name.replace(`${g.level}-`, '')).join(', ')})</span>}
                 </Link></li>
               ))}
             </ul>
@@ -53,7 +53,7 @@ export default function GroupsByLevel({ rows, groups, subjects, actions, edit, c
         const shown = rows.filter((g) => g.level === level).sort(byName)
         const all = groups.filter((g) => g.level === level).sort(byName)
         // Matières du niveau ; les groupes sont précisés quand elles ne concernent pas tout le niveau
-        const linked = subjects.map((s) => ({ s, in: all.filter((g) => s.groupIds.includes(g.id)) })).filter((x) => x.in.length).sort((a, b) => byName(a.s, b.s))
+        const linked = subjects.filter((s) => s.level === level).map((s) => ({ s, in: all.filter((g) => s.groupIds.includes(g.id)) })).sort((a, b) => byName(a.s, b.s))
         return (
           <section key={level} aria-label={`Niveau ${level}`}>
             <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-slate-50 px-4 py-2.5">

@@ -4,20 +4,25 @@ import { AlertTriangle, CheckCircle2, Copy, Pencil, Trash2 } from 'lucide-react'
 import { SESSION_TYPES } from '../../data/mockData'
 import { useData } from '../../context/DataContext'
 import { DAYS, SLOTS, checkSession, slotLabel, slotOf } from '../../utils/scheduling'
+import { addDays, commonWeek, shortDate } from '../../utils/weeks'
 import FormField from '../common/FormField'
 import Modal from '../common/Modal'
+import { weekLabel } from '../common/time'
 import { Badge } from '../common/ui'
+import { specialtyText } from '../subjects/fields'
+import ScopeChoice from './ScopeChoice'
 
 export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplicate, readOnly }) {
-  const { S, T, G, R, conflicts } = useData()
+  const { S, T, G, R, week, weekConflicts: conflicts } = useData()
   const issues = conflicts.bySession[s.id] ?? []
   const t = T[s.teacherId], g = G[s.groupId], r = R[s.roomId]
   const rows = [
     ['Enseignant', t?.name, t?.department], ['Groupe', g?.name, g && `${g.students} étudiants · ${g.level}, tronc commun`],
-    ['Salle', r?.name, r && `${r.capacity} places · ${r.building}`], ['Horaire', DAYS[s.day], `${s.slot} · ${slotOf(s.slot).start}–${slotOf(s.slot).end}`],
+    ['Salle', r?.name, r && `${r.capacity} places · ${r.building}`], ['Horaire', `${DAYS[s.day]} ${shortDate(addDays(week.monday, s.day))}`, `${s.slot} · ${slotOf(s.slot).start}–${slotOf(s.slot).end}`],
+    ['Répétition', s.week ? 'Cette semaine seulement' : 'Toutes les semaines', s.week && weekLabel(week.monday)],
   ]
   return (
-    <Modal side title={S[s.subjectId]?.name ?? 'Séance'} subtitle={S[s.subjectId]?.code} onClose={onClose} footer={!readOnly && <>
+    <Modal side title={S[s.subjectId]?.name ?? 'Séance'} subtitle={S[s.subjectId] && [S[s.subjectId].code, S[s.subjectId].level, specialtyText(S[s.subjectId])].filter(Boolean).join(' · ')} onClose={onClose} footer={!readOnly && <>
       <button type="button" className="btn mr-auto text-danger hover:bg-red-50" onClick={onDelete}><Trash2 size={16} />Supprimer</button>
       <button type="button" className="btn-outline" onClick={onDuplicate}><Copy size={16} />Dupliquer</button>
       <button type="button" className="btn-primary" onClick={onEdit}><Pencil size={16} />Modifier</button>
@@ -32,33 +37,42 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
   )
 }
 
-/** Création / modification avec contrôle des conflits en direct. */
+/** Création / modification, pour une semaine ou pour toutes, avec contrôle des conflits en direct. */
 export default function SessionModal({ session, onClose, onSave }) {
-  const { subjects, teachers, groups, rooms, sessions, maps, S, G } = useData()
+  const { subjects, teachers, groups, rooms, yearSessions, weekSessions, weekOrder, maps, S, G } = useData()
   const id = useId()
-  const form = useForm({ defaultValues: { subjectId: '', teacherId: '', groupId: '', roomId: '', slot: '', type: 'Cours', note: '', ...session, day: session.day == null ? '' : String(session.day) } })
+  const form = useForm({ defaultValues: { subjectId: '', teacherId: '', groupId: '', roomId: '', slot: '', type: 'Cours', note: '', scope: 'week', ...session, day: session.day == null ? '' : String(session.day) } })
   const v = form.watch()
   const placed = v.day !== '' && v.slot !== ''
 
   // La matière propose son enseignant attitré
   useEffect(() => {
     const sub = form.watch((val, { name }) => { if (name !== 'subjectId' || !S[val.subjectId]) return
-      const { teacherId, groupIds } = S[val.subjectId]
+      const { teacherId, groupIds, level } = S[val.subjectId]
       if (teacherId) form.setValue('teacherId', teacherId, { shouldValidate: true })
-      if (!val.groupId && groupIds.length === 1) form.setValue('groupId', groupIds[0], { shouldValidate: true })
+      // Le groupe doit être du niveau de la matière
+      if (val.groupId && level && G[val.groupId]?.level !== level) form.setValue('groupId', groupIds.length === 1 ? groupIds[0] : '')
+      else if (!val.groupId && groupIds.length === 1) form.setValue('groupId', groupIds[0], { shouldValidate: true })
     })
     return () => sub.unsubscribe()
-  }, [form, S])
+  }, [form, S, G])
 
-  const draft = { ...v, id: session.id, day: Number(v.day) }
-  const issues = placed ? checkSession(draft, sessions, maps) : []
+  // « Toutes les semaines » : contrôle sur l'année entière, sauf les semaines où la séance est remplacée
+  const everyWeek = v.scope === 'all'
+  const draft = { ...v, id: session.id, day: Number(v.day), week: '', skip: session.week ? [] : session.skip ?? [] }
+  const others = (everyWeek ? yearSessions.filter((s) => s.id !== session.origin && commonWeek([s, draft], weekOrder)) : weekSessions).filter((s) => s.id !== session.id)
+  const issues = placed ? checkSession(draft, others, maps, everyWeek ? weekOrder : undefined) : []
 
   const freeRooms = useMemo(() => {
     if (!placed) return []
-    const busy = new Set(sessions.filter((s) => s.id !== session.id && s.day === Number(v.day) && s.slot === v.slot).map((s) => s.roomId))
+    const busy = new Set(others.filter((s) => s.day === Number(v.day) && s.slot === v.slot).map((s) => s.roomId))
     return rooms.filter((r) => !busy.has(r.id) && r.status !== 'Maintenance' && !r.unavailable?.includes(`${v.day}-${v.slot}`) && r.capacity >= (G[v.groupId]?.students ?? 0)).sort((a, b) => a.capacity - b.capacity)
-  }, [placed, v.day, v.slot, v.groupId, sessions, rooms, G, session.id])
+  }, [placed, v.day, v.slot, v.groupId, v.scope, yearSessions, weekSessions, rooms, G, session.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const freeIds = new Set(freeRooms.map((r) => r.id))
+  // Matières du niveau du groupe en premier, puis par niveau
+  const wanted = G[session.groupId]?.level
+  const sorted = [...subjects].sort((a, b) => (b.level === wanted) - (a.level === wanted) || a.level.localeCompare(b.level) || a.name.localeCompare(b.name, 'fr'))
+  const level = S[v.subjectId]?.level
   const opt = (l) => l.map((x) => ({ value: x.id, label: x.name }))
 
   return (
@@ -67,11 +81,11 @@ export default function SessionModal({ session, onClose, onSave }) {
       <button type="submit" form={id} className="btn-primary">{issues.length ? 'Enregistrer malgré le conflit' : 'Enregistrer'}</button>
     </>}>
       <FormProvider {...form}>
-        <form id={id} noValidate onSubmit={form.handleSubmit((x) => onSave({ ...session, ...x, day: Number(x.day) }))} className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
-          <FormField name="subjectId" label="Matière" type="select" required options={[...subjects].sort((a, b) => b.groupIds.includes(v.groupId) - a.groupIds.includes(v.groupId)).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} />
+        <form id={id} noValidate onSubmit={form.handleSubmit((x) => { const { scope, ...values } = x; onSave({ ...session, ...values, day: Number(x.day) }, scope) })} className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
+          <FormField name="subjectId" label="Matière" type="select" required options={sorted.map((s) => ({ value: s.id, label: `${s.level ? `${s.level} · ` : ''}${s.name} (${s.code})` }))} />
           <FormField name="type" label="Type de séance" type="select" required options={SESSION_TYPES} />
           <FormField name="teacherId" label="Enseignant" type="select" required options={opt(teachers)} />
-          <FormField name="groupId" label="Groupe" type="select" required options={groups.map((g) => ({ value: g.id, label: `${g.name} (${g.students} étudiants)` }))} />
+          <FormField name="groupId" label="Groupe" type="select" required hint={level && `Groupes de ${level}, le niveau de la matière`} rules={{ validate: (id) => !level || G[id]?.level === level || `Choisissez un groupe de ${level}` }} options={groups.filter((g) => !level || g.level === level || g.id === v.groupId).map((g) => ({ value: g.id, label: `${g.name} (${g.students} étudiants)` }))} />
           <FormField name="day" label="Jour" type="select" required half options={DAYS.map((d, i) => ({ value: String(i), label: d }))} />
           <FormField name="slot" label="Créneau" type="select" required half options={SLOTS.map((s) => ({ value: s.id, label: `${s.id} · ${s.start}–${s.end}` }))} />
           <div className="col-span-2">
@@ -81,6 +95,7 @@ export default function SessionModal({ session, onClose, onSave }) {
               {freeRooms.slice(0, 4).map((r) => <button key={r.id} type="button" aria-pressed={v.roomId === r.id} onClick={() => form.setValue('roomId', r.id, { shouldValidate: true })} className={`rounded border px-2 py-0.5 font-medium pointer-coarse:py-2 ${v.roomId === r.id ? 'border-secondary bg-violet-50 text-violet-800' : 'border-green-300 bg-green-50 text-green-800 hover:bg-green-100'}`}>{r.name}</button>)}
             </div>}
           </div>
+          <div className="col-span-2"><ScopeChoice label="Appliquer à" value={v.scope} onChange={(s) => form.setValue('scope', s, { shouldDirty: true })} /></div>
           <FormField name="note" label="Note (facultatif)" type="textarea" full />
           {placed && (v.teacherId || v.groupId || v.roomId) && (
             <div role="status" className={`rounded-md p-3 col-span-2 ${issues.length ? 'bg-amber-50 text-amber-950' : 'bg-green-50 text-green-900'}`}>

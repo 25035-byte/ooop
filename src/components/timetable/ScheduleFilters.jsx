@@ -15,9 +15,11 @@ export const NO_FILTERS = { groupId: '', teacherId: '', roomId: '', subjectId: '
 export default function ScheduleFilters({ value, onChange, count }) {
   const { groups, teachers, rooms, subjects } = useData()
   const [open, setOpen] = useState(false)
+  // Le même intitulé peut exister dans plusieurs niveaux
+  const byLevel = subjects.map((s) => ({ id: s.id, name: `${s.level ? `${s.level} · ` : ''}${s.name}` })).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   const set = (k) => (v) => onChange({ ...value, [k]: v })
   const reset = () => onChange(NO_FILTERS)
-  const selects = [['groupId', 'Groupe', 'Tous les groupes', groups], ['teacherId', 'Enseignant', 'Tous les enseignants', teachers], ['roomId', 'Salle', 'Toutes les salles', rooms], ['subjectId', 'Matière', 'Toutes les matières', subjects]]
+  const selects = [['groupId', 'Groupe', 'Tous les groupes', groups], ['teacherId', 'Enseignant', 'Tous les enseignants', teachers], ['roomId', 'Salle', 'Toutes les salles', rooms], ['subjectId', 'Matière', 'Toutes les matières', byLevel]]
   const options = (all, list) => <><option value="">{all}</option>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</>
   // Le groupe et la recherche restent visibles dans leur champ
   const chips = [

@@ -1,12 +1,15 @@
+import { splitByLevel } from '../utils/upgrade'
+import { SPECIALTIES } from './specialties'
+
 // Données fictives de démonstration. Toute la génération est déterministe :
 // le même jeu de données est produit à chaque réinitialisation.
 
 export const ACADEMIC_YEARS = ['2025-2026', '2026-2027', '2027-2028']
 export const CURRENT_YEAR = '2026-2027'
+export { SPECIALTIES }
 
-export const SPECIALTIES = ["Développement des systèmes d'information", 'Réseaux, systèmes et sécurité', 'Communication numérique et multimédia']
-/** Matières de spécialité ; toutes les autres sont en tronc commun. */
-const SPECIALTY_OF = { INF202: 0, INF301: 0, RES201: 1, RES301: 1, MUL201: 2 }
+/** Matières propres à certaines spécialités ; les autres concernent toutes les spécialités (tronc commun). */
+const SPECIALTIES_OF = { MAT101: ['DSI', 'IDS', 'DWM'], INF202: ['DSI', 'DWM'], INF301: ['DSI', 'IDS', 'DWM'], RES201: ['RSS'], RES301: ['RSS'], MUL201: ['DWM'] }
 export const LEVELS = ['L1', 'L2', 'L3', 'M1', 'M2']
 export const GRADES = ['Professeur', 'Maître de conférences', 'Maître assistant', 'Vacataire']
 export const ROOM_TYPES = ['Amphithéâtre', 'Salle de cours', 'Laboratoire']
@@ -56,7 +59,7 @@ export const groups = [
   ['L3-G1', 'L3', 34], ['L3-G2', 'L3', 27],
 ].map(([name, level, students], i) => ({ id: `g${i + 1}`, name, level, students }))
 
-export const subjects = [
+const catalogue = [
   ['MAT101', 'Algèbre linéaire', 't1', 3], ['MAT102', 'Analyse', 't6', 3],
   ['INF101', 'Algorithmique', 't2', 4.5], ['INF102', "Architecture des ordinateurs", 't5', 3],
   ['LAN101', 'Anglais technique', 't8', 1.5], ['INF201', 'Bases de données', 't4', 4.5],
@@ -64,7 +67,7 @@ export const subjects = [
   ['RES201', 'Réseaux informatiques', 't9', 4.5], ['MUL201', 'Design graphique', 't7', 3],
   ['MAT301', 'Recherche opérationnelle', 't1', 4.5], ['INF301', 'Génie logiciel', 't2', 3],
   ['RES301', 'Sécurité des systèmes', 't5', 4.5], ['GES301', 'Gestion de projet', 't10', 1.5],
-].map(([code, name, teacherId, weeklyHours], i) => ({ id: `s${i + 1}`, code, name, teacherId, weeklyHours, track: SPECIALTIES[SPECIALTY_OF[code]] ?? 'commun' }))
+].map(([code, name, teacherId, weeklyHours], i) => ({ id: `s${i + 1}`, code, name, teacherId, weeklyHours, specialties: SPECIALTIES_OF[code] ?? SPECIALTIES.map((s) => s.code) }))
 
 // Programme : pour chaque groupe, [index matière, type de séance]
 const L1 = [[0, 'Cours'], [0, 'TD'], [1, 'Cours'], [2, 'Cours'], [2, 'TP'], [3, 'Cours'], [4, 'TD']]
@@ -78,7 +81,7 @@ const PROGRAM = {
 }
 
 const groupsOf = (i) => Object.entries(PROGRAM).filter(([, list]) => list.some(([s]) => s === i)).map(([g]) => g)
-subjects.forEach((s, i) => { s.groupIds = groupsOf(i) })
+catalogue.forEach((s, i) => { s.groupIds = groupsOf(i) })
 
 const FIRST = ['Ahmed', 'Mariem', 'Sidi', 'Aminetou', 'Mohamed', 'Khadijetou', 'Oumar', 'Zeinabou', 'Brahim', 'Coumba', 'Yahya', 'Salma', 'Ibrahima', 'Toutou', 'Moustapha', 'Hawa', 'El Hacen', 'Vatma', 'Demba']
 const LAST = ['Diop', 'Ould Ely', 'Sy', 'Ould Cheikh', 'Ba', 'Ould Ahmed', 'Kane', 'Ould Salem', 'Sarr', 'Ould Brahim', 'Diallo', 'Ould Mahmoud', 'Thiam', 'Ould Bah', 'Camara', 'Ould Vall', 'Wade']
@@ -98,7 +101,7 @@ function buildSessions(year, seed, conflicts) {
   const busy = new Set()
   for (const g of groups) {
     PROGRAM[g.id].forEach(([si, type], k) => {
-      const subject = subjects[si]
+      const subject = catalogue[si]
       const teacher = teachers.find((t) => t.id === subject.teacherId)
       const suited = rooms.filter((r) => r.status === 'Disponible' && r.capacity >= g.students && (type === 'TP' ? r.type === 'Laboratoire' : r.type !== 'Laboratoire'))
       const pool = suited.length ? suited : rooms.filter((r) => r.status === 'Disponible' && r.capacity >= g.students)
@@ -129,10 +132,10 @@ function buildSessions(year, seed, conflicts) {
   return out
 }
 
-export const sessions = [
-  ...buildSessions('2025-2026', 77, false),
-  ...buildSessions('2026-2027', 2026, true),
-]
+// Une matière par niveau : « Anglais technique » existe en L1, L2 et L3 avec un code différent
+export const { subjects, sessions } = splitByLevel({
+  subjects: catalogue, groups, sessions: [...buildSessions('2025-2026', 77, false), ...buildSessions('2026-2027', 2026, true)],
+})
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString()
 export const buildActivities = () => [

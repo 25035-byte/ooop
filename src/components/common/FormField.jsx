@@ -2,15 +2,17 @@ import { useId } from 'react'
 import { CircleAlert } from 'lucide-react'
 import { useFormContext } from 'react-hook-form'
 
+export const asList = (v) => (Array.isArray(v) ? v : v ? [v] : [])
+
 const REQ = 'Ce champ est obligatoire'
 
 /** Champ relié à React Hook Form : text, number, email, select, checkboxes, textarea. */
-export default function FormField({ name, label, type = 'text', options = [], required, rules = {}, hint, full, half, placeholder, ...rest }) {
-  const { register, formState: { errors } } = useFormContext()
+export default function FormField({ name, label, type = 'text', options = [], required, rules = {}, hint, full, half, placeholder, all, empty, ...rest }) {
+  const { register, setValue, watch, formState: { errors } } = useFormContext()
   const id = useId()
   const error = errors[name]
   const reg = register(name, {
-    ...(required && { required: REQ, validate: (v) => typeof v !== 'string' || v.trim() !== '' || REQ }),
+    ...(required && type !== 'checkboxes' && { required: REQ, validate: (v) => typeof v !== 'string' || v.trim() !== '' || REQ }),
     ...(type === 'number' && { valueAsNumber: true, validate: (v) => !Number.isNaN(v) || REQ }),
     ...(type === 'email' && { pattern: { value: /^\S+@\S+\.\S+$/, message: 'Adresse e-mail invalide' } }),
     ...rules,
@@ -18,11 +20,15 @@ export default function FormField({ name, label, type = 'text', options = [], re
   const a11y = { id, 'aria-invalid': !!error, 'aria-describedby': error || hint ? `${id}-m` : undefined }
   const cls = `field ${error ? 'field-error' : ''}`
   const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }))
+  const allChecked = all && opts.every((o) => asList(watch(name)).includes(o.value))
   const Label = type === 'checkboxes' ? 'span' : 'label'
 
   return (
     <div className={full ? 'col-span-2' : half ? '' : 'col-span-2 sm:col-span-1'} {...(type === 'checkboxes' && { role: 'group', 'aria-label': label })}>
-      <Label className="label" {...(Label === 'label' && { htmlFor: id })}>{label}{required && <span className="text-danger"> *</span>}</Label>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <Label className="label" {...(Label === 'label' && { htmlFor: id })}>{label}{required && <span className="text-danger"> *</span>}</Label>
+        {all && opts.length > 1 && <button type="button" className="text-sm font-medium text-secondary hover:underline pointer-coarse:min-h-11" onClick={() => setValue(name, allChecked ? [] : opts.map((o) => o.value), { shouldDirty: true, shouldValidate: true })}>{allChecked ? 'Tout décocher' : all}</button>}
+      </div>
       {type === 'select' ? (
         <select {...reg} {...a11y} {...rest} className={cls}>
           <option value="">{placeholder ?? 'Sélectionner…'}</option>
@@ -30,8 +36,9 @@ export default function FormField({ name, label, type = 'text', options = [], re
         </select>
       ) : type === 'checkboxes' ? (
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+          {!opts.length && <p className="text-muted sm:col-span-2">{empty}</p>}
           {opts.map((o) => (
-            <label key={o.value} className="flex items-center gap-2.5 py-1 pointer-coarse:min-h-11"><input type="checkbox" value={o.value} {...reg} className="size-4.5 accent-brand" />{o.label}</label>
+            <label key={o.value} className="flex items-center gap-2.5 py-1 pointer-coarse:min-h-11"><input type="checkbox" value={o.value} {...reg} className="size-4.5 shrink-0 accent-brand" />{o.label}</label>
           ))}
         </div>
       ) : type === 'textarea' ? (

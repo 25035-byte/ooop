@@ -15,7 +15,7 @@ import { timeAgo, weekLabel } from '../common/time'
 import { useToast } from '../common/Toast'
 import GlobalSearch from './GlobalSearch'
 import Logo from './Logo'
-import { NAV } from './nav'
+import { NAV, WEEK_PAGES } from './nav'
 import Popover from './Popover'
 
 function Notifications() {
@@ -35,7 +35,7 @@ function Notifications() {
           {notifications.map((n) => (
             <li key={n.id}>
               <button type="button" className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 ${n.read ? '' : 'bg-violet-50/50'}`}
-                onClick={() => { markRead([n.id]); if (n.sessionId) { navigate(`/emplois-du-temps?seance=${n.sessionId}`); close() } }}>
+                onClick={() => { markRead([n.id]); if (n.sessionId) { navigate(`/emplois-du-temps?seance=${n.sessionId}&semaine=${n.week}`); close() } }}>
                 <ActivityIcon type={n.kind} />
                 <span className="min-w-0 flex-1"><span className={`block ${n.read ? 'text-slate-600' : 'font-medium'}`}>{n.text}</span><span className="text-sm text-muted">{n.at ? timeAgo(n.at) : slotLabel(n.day, n.slot)}</span></span>
                 {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-secondary" aria-label="Non lue" />}
@@ -63,7 +63,8 @@ export default function Header({ onMenu }) {
   const [confirm, setConfirm] = useState(false)
   useEffect(() => setSearching(false), [pathname])
   const page = NAV.find((n) => n.path === pathname)
-  const subtitle = [weekLabel(), year].join(' · ')
+  // Ces pages ont leur propre choix de semaine
+  const subtitle = WEEK_PAGES.includes(pathname) ? `Année ${year}` : [weekLabel(), year].join(' · ')
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
   return (

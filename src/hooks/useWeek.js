@@ -1,23 +1,22 @@
-import { useState } from 'react'
-import { useData } from '../context/DataContext'
-
-const mondayOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
-const shift = (d, weeks) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * weeks)
-const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+import { useMemo } from 'react'
+import { dateOf, mondayOf, weekKey, weeksOf } from '../utils/weeks'
+import { useSessionState } from './useSessionState'
 
 /**
- * Semaine affichée pour noter les séances réalisées, limitée à l'année universitaire (septembre–juillet)
- * et jamais au-delà de la semaine en cours : on ne note pas un cours futur.
+ * Semaine choisie, commune à l'emploi du temps et aux matières. Par défaut : la semaine en cours,
+ * ou la plus proche si l'année universitaire affichée est passée ou à venir.
  */
-export function useWeek() {
-  const { year } = useData()
-  const [offset, setOffset] = useState({ year, n: 0 })
-  const start = Number(year.slice(0, 4))
-  const first = mondayOf(new Date(start, 8, 1))
-  const last = new Date(Math.min(mondayOf(new Date()), mondayOf(new Date(start + 1, 6, 31))))
-  const started = last >= first
-  const n = offset.year === year ? offset.n : 0
-  const monday = started ? shift(last, n) : first
-  const move = (by) => setOffset({ year, n: n + by })
-  return { monday, key: keyOf(monday), started, canPrev: started && shift(monday, -1) >= first, canNext: started && n < 0, prev: () => move(-1), next: () => move(1) }
+export function useWeek(year) {
+  const [choice, setChoice] = useSessionState('semaine', null)
+  const weeks = useMemo(() => weeksOf(year), [year])
+  const today = weekKey(mondayOf(new Date()))
+  const current = today < weeks[0] ? weeks[0] : today > weeks.at(-1) ? weeks.at(-1) : today
+  const key = weeks.includes(choice) ? choice : current
+  const i = weeks.indexOf(key)
+  const go = (k) => setChoice(k === current ? null : k)
+  return {
+    key, weeks, current, today, monday: dateOf(key), go,
+    markable: key <= today, // on ne note pas un cours futur
+    canPrev: i > 0, canNext: i < weeks.length - 1, prev: () => go(weeks[i - 1]), next: () => go(weeks[i + 1]),
+  }
 }

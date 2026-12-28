@@ -4,12 +4,13 @@ import { BookOpen, CalendarDays, DoorOpen, GraduationCap, UserRound, Users } fro
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { DAYS, matches } from '../../utils/scheduling'
+import { dateOf, shortDate } from '../../utils/weeks'
 import SearchBar from '../common/SearchBar'
 import { navFor } from './nav'
 
 /** Recherche globale : pages, enseignants, salles, matières, groupes et séances. */
 export default function GlobalSearch({ autoFocus, onDone, className }) {
-  const { teachers, rooms, subjects, groups, students, sessions, T, S, G, R } = useData()
+  const { teachers, rooms, subjects, groups, students, yearSessions: sessions, T, S, G, R } = useData()
   const { user } = useAuth()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -27,8 +28,8 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
       ...pick(students, 3, (e) => `${e.name} ${e.code}`, (e) => ({ icon: UserRound, title: e.name, sub: `Étudiant · ${G[e.groupId]?.name ?? 'sans groupe'}`, to: link('/etudiants', e.code) })),
       ...pick(groups, 3, (g) => `${g.name} ${g.level}`, (g) => ({ icon: Users, title: g.name, sub: `Groupe · ${g.level}, tronc commun`, to: link('/groupes', g.name) })),
       ...pick(rooms, 3, (r) => `${r.name} ${r.type}`, (r) => ({ icon: DoorOpen, title: r.name, sub: `Salle · ${r.capacity} places`, to: link('/salles', r.name) })),
-      ...pick(subjects, 3, (s) => `${s.name} ${s.code}`, (s) => ({ icon: BookOpen, title: s.name, sub: `Matière · ${s.code}`, to: link('/matieres', s.name) })),
-      ...pick(sessions, 4, (s) => `${S[s.subjectId]?.name} ${T[s.teacherId]?.name} ${G[s.groupId]?.name} ${R[s.roomId]?.name}`, (s) => ({ icon: CalendarDays, title: `${S[s.subjectId]?.name} – ${G[s.groupId]?.name}`, sub: `Séance · ${DAYS[s.day]} ${s.slot}`, to: `/emplois-du-temps?seance=${s.id}` })),
+      ...pick(subjects, 3, (s) => `${s.name} ${s.code}`, (s) => ({ icon: BookOpen, title: s.name, sub: `Matière · ${[s.level, s.code].filter(Boolean).join(' · ')}`, to: link('/matieres', s.code) })),
+      ...pick(sessions, 4, (s) => `${S[s.subjectId]?.name} ${T[s.teacherId]?.name} ${G[s.groupId]?.name} ${R[s.roomId]?.name}`, (s) => ({ icon: CalendarDays, title: `${S[s.subjectId]?.name} – ${G[s.groupId]?.name}`, sub: `Séance · ${DAYS[s.day]} ${s.slot}${s.week ? `, semaine du ${shortDate(dateOf(s.week))}` : ''}`, to: `/emplois-du-temps?seance=${s.id}` })),
     ]
   }, [q, teachers, rooms, subjects, groups, students, sessions, T, S, G, R, user.role])
 

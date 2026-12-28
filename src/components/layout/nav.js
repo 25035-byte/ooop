@@ -18,3 +18,6 @@ export const NAV = [
 
 /** Pages visibles selon le rôle. L'enseignant voit son emploi du temps et ses matières. */
 export const navFor = (role) => NAV.filter((n) => (role === 'enseignant' ? ['/emplois-du-temps', '/matieres'].includes(n.path) : !n.roles || n.roles.includes(role)))
+
+/** Pages où l'on choisit la semaine affichée. */
+export const WEEK_PAGES = ['/emplois-du-temps', '/matieres']

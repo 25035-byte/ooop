@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import { useData } from '../../context/DataContext'
 import { DAYS, SLOTS, slotKey } from '../../utils/scheduling'
+import { addDays, shortDate } from '../../utils/weeks'
 import ScheduleCell from './ScheduleCell'
 
 const Time = ({ s, stacked }) => <><span className="block text-[17px] font-bold">{s.id}</span><span className="block text-sm font-normal tabular-nums text-muted">{s.start}{stacked ? <br /> : '–'}{s.end}</span></>
 
 /** Grille hebdomadaire : tableau si la place suffit, sinon vue par jour (téléphone, tablette). */
 export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
-  const days = DAYS.map((name, i) => ({ name, i }))
-  const today = (new Date().getDay() + 6) % 7
+  const { week } = useData()
+  const days = DAYS.map((name, i) => ({ name, i, date: addDays(week.monday, i) }))
+  const today = week.key === week.today ? (new Date().getDay() + 6) % 7 : -1
   const [day, setDay] = useState(() => {
     // Mobile : aujourd'hui s'il y a cours, sinon le premier jour occupé
     const has = (d) => SLOTS.some((s) => cells[slotKey(d, s.id)].visible.length)
-    if (today < days.length && has(today)) return today
+    if (today >= 0 && today < days.length && has(today)) return today
     return days.find((d) => has(d.i))?.i ?? 0
   })
   // Téléphone : après un filtre ou une recherche, aller au premier jour qui a un résultat
@@ -40,7 +43,7 @@ export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
           <caption className="sr-only">Emploi du temps hebdomadaire</caption>
           <thead><tr>
             <th scope="col" className="sticky left-0 z-10 w-20 border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold">Créneau</th>
-            {days.map((d) => <th key={d.i} scope="col" className="border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold last:border-r-0">{d.name}{d.i === today && <span className="ml-2 text-sm font-medium text-secondary">Aujourd'hui</span>}</th>)}
+            {days.map((d) => <th key={d.i} scope="col" className="border-b border-r border-line bg-slate-50 px-3 py-2.5 text-left font-semibold last:border-r-0">{d.name} <span className="font-normal tabular-nums text-muted">{shortDate(d.date)}</span>{d.i === today && <span className="block text-sm font-medium text-secondary">Aujourd'hui</span>}</th>)}
           </tr></thead>
           <tbody>
             {SLOTS.map((s) => (
@@ -56,7 +59,7 @@ export default function WeeklyGrid({ cells, filter, jumpKey, ...handlers }) {
       <div className="panel @min-[940px]:hidden print:hidden" onTouchStart={start} onTouchEnd={end}>
         <div role="tablist" aria-label="Jour" className="sticky top-[calc(4rem+env(safe-area-inset-top))] sm:top-[84px] z-10 grid auto-cols-fr grid-flow-col rounded-t-2xl border-b border-line bg-surface">
           {days.map((d) => (
-            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} onClick={() => setDay(d.i)} className={`flex h-14 flex-col items-center justify-center gap-1 border-b-2 text-base font-semibold transition-colors ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}><span className="@min-[620px]:hidden">{d.name.slice(0, 3)}</span><span className="hidden @min-[620px]:inline">{d.name}</span><span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
+            <button key={d.i} type="button" role="tab" aria-selected={day === d.i} aria-label={d.name} title={shortDate(d.date)} onClick={() => setDay(d.i)} className={`flex h-16 flex-col items-center justify-center gap-0.5 border-b-2 text-base font-semibold transition-colors ${day === d.i ? 'border-secondary text-secondary' : 'border-transparent text-slate-600'}`}><span className="leading-5 @min-[620px]:hidden">{d.name.slice(0, 3)}</span><span className="hidden leading-5 @min-[620px]:inline">{d.name}</span><span className="text-sm font-medium leading-4 tabular-nums">{d.date.getDate()}</span><span className={`size-1.5 rounded-full ${dot(d.i)}`} /></button>
           ))}
         </div>
         <ul key={day} className="page-in divide-y divide-line">

@@ -1,12 +1,19 @@
 import { useId } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
-import FormField from './FormField'
+import FormField, { asList } from './FormField'
 import Modal from './Modal'
 
-/** Formulaire générique d'ajout / modification décrit par une liste de champs. */
+/**
+ * Formulaire générique d'ajout / modification décrit par une liste de champs.
+ * options peut dépendre des valeurs saisies ; effect(valeur, form) s'exécute quand le champ change.
+ */
 export default function EntityFormModal({ title, fields, defaults, onSubmit, onClose }) {
   const form = useForm({ defaultValues: defaults })
   const id = useId()
+  const values = form.watch()
+  // Une seule case dans la liste : le navigateur ne renvoie pas de tableau
+  const boxes = new Set(fields.filter((f) => f.type === 'checkboxes').map((f) => f.name))
+  const clean = (k, x) => (boxes.has(k) ? asList(x) : typeof x === 'string' ? x.trim() : x)
   return (
     <Modal title={title} onClose={onClose} dirty={form.formState.isDirty} footer={(close) => <>
       <button type="button" className="btn-outline" onClick={close}>Annuler</button>
@@ -14,9 +21,9 @@ export default function EntityFormModal({ title, fields, defaults, onSubmit, onC
     </>}>
       <FormProvider {...form}>
         <form id={id} noValidate onSubmit={form.handleSubmit((v) => {
-          onSubmit(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' ? x.trim() : x])))
+          onSubmit(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(k, x)])))
         })} className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
-          {fields.map((f) => <FormField key={f.name} {...f} />)}
+          {fields.map(({ effect, options, rules, ...f }) => <FormField key={f.name} {...f} options={typeof options === 'function' ? options(values) : options} rules={effect ? { ...rules, onChange: (e) => effect(e.target.value, form) } : rules} />)}
         </form>
       </FormProvider>
     </Modal>

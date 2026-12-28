@@ -1,4 +1,5 @@
 import { SESSION_TYPES } from '../data/mockData'
+import { commonWeek, dateOf, shortDate } from './weeks'
 
 export const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 // Plages horaires de l'année, modifiables dans la page « Plages horaires ».
@@ -41,22 +42,33 @@ export function ownConflicts(s, { T, R, G }) {
 
 const PAIRS = [['teacher', 'teacherId', 'T', 'enseigne déjà'], ['group', 'groupId', 'G', 'a déjà cours'], ['room', 'roomId', 'R', 'est déjà occupée']]
 
-/** Renvoie la liste des conflits et un index { idSéance: [conflits] }. */
-export function findConflicts(sessions, ctx) {
+/**
+ * Renvoie la liste des conflits et un index { idSéance: [conflits] }.
+ * weeks : semaines à contrôler quand les séances n'ont pas toutes lieu la même semaine ;
+ * deux séances qui ne tombent jamais la même semaine ne sont pas en conflit.
+ */
+export function findConflicts(sessions, ctx, weeks) {
   const list = []
   const bySession = {}
-  const add = (c) => { list.push(c); c.ids.forEach((id) => (bySession[id] ??= []).push(c)) }
+  const add = (c, involved) => {
+    if (weeks) {
+      c.week = commonWeek(involved, weeks)
+      if (!c.week) return
+      if (involved.some((s) => s.week)) c.message += ` – semaine du ${shortDate(dateOf(c.week))}`
+    }
+    list.push(c); c.ids.forEach((id) => (bySession[id] ??= []).push(c))
+  }
   const cells = {}
   for (const s of sessions) {
     (cells[slotKey(s.day, s.slot)] ??= []).push(s)
-    ownConflicts(s, ctx).forEach((c) => add({ ...c, day: s.day, slot: s.slot, ids: [s.id] }))
+    ownConflicts(s, ctx).forEach((c) => add({ ...c, day: s.day, slot: s.slot, ids: [s.id] }, [s]))
   }
   for (const cell of Object.values(cells)) {
     for (let i = 0; i < cell.length; i++) for (let j = i + 1; j < cell.length; j++) {
       for (const [type, field, map, verb] of PAIRS) {
         if (cell[i][field] && cell[i][field] === cell[j][field]) {
           const names = [cell[i], cell[j]].map((s) => type === 'group' ? ctx.S[s.subjectId]?.name : ctx.G[s.groupId]?.name)
-          add({ type, day: cell[i].day, slot: cell[i].slot, ids: [cell[i].id, cell[j].id], message: `${ctx[map][cell[i][field]]?.name} ${verb} sur ce créneau (${names.join(' / ')})` })
+          add({ type, day: cell[i].day, slot: cell[i].slot, ids: [cell[i].id, cell[j].id], message: `${ctx[map][cell[i][field]]?.name} ${verb} sur ce créneau (${names.join(' / ')})` }, [cell[i], cell[j]])
         }
       }
     }
@@ -65,10 +77,10 @@ export function findConflicts(sessions, ctx) {
 }
 
 /** Conflits qu'une séance (brouillon) créerait face aux autres. */
-export function checkSession(draft, sessions, ctx) {
+export function checkSession(draft, sessions, ctx, weeks) {
   const d = { ...draft, id: draft.id ?? '__draft' }
   const others = sessions.filter((s) => s.id !== d.id && s.day === d.day && s.slot === d.slot)
-  return findConflicts([d, ...others], ctx).bySession[d.id] ?? []
+  return findConflicts([d, ...others], ctx, weeks).bySession[d.id] ?? []
 }
 
 export const hoursOf = (sessions) => sessions.reduce((h, s) => h + slotOf(s.slot).hours, 0)

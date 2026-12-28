@@ -1,8 +1,11 @@
-import { createContext, useCallback, useContext, useMemo } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import * as mock from '../data/mockData'
 import { clearStorage, useLocalStorage } from '../hooks/useLocalStorage'
+import { useWeek } from '../hooks/useWeek'
 import { useAuth } from './AuthContext'
 import { byId, findConflicts, hoursOf, setSlots, slotKey, uid } from '../utils/scheduling'
+import { upgradeStorage } from '../utils/upgrade'
+import { commonWeek, mondayOf, occurs, weekKey } from '../utils/weeks'
 
 const Ctx = createContext(null)
 export const useData = () => useContext(Ctx)
@@ -10,12 +13,6 @@ export const useData = () => useContext(Ctx)
 const LABELS = { teachers: 'Enseignant', students: 'Étudiant', rooms: 'Salle', subjects: 'Matière', groups: 'Groupe', sessions: 'Séance', periods: 'Plage' }
 const REF = { teachers: 'teacherId', rooms: 'roomId', subjects: 'subjectId', groups: 'groupId', periods: 'slot' }
 const FEMININE = ['rooms', 'subjects', 'sessions', 'periods']
-
-// Matières enregistrées avant l'ajout des groupes associés, puis du type (tronc commun ou spécialité)
-const upgradeSubjects = (list) => list.map((s) => {
-  const demo = mock.subjects.find((m) => m.id === s.id)
-  return { ...s, groupIds: Array.isArray(s.groupIds) ? s.groupIds : demo?.groupIds ?? [], track: s.track ?? (demo?.code === s.code ? demo.track : 'commun') }
-})
 
 // Groupes enregistrés avant le passage au tronc commun : spécialité retirée, noms d'exemple mis à jour
 const OLD_NAMES = { 'L2-DSI': 'L2-G1', 'L2-RSS': 'L2-G2', 'L2-CNM': 'L2-G3', 'L3-DSI': 'L3-G1', 'L3-RSS': 'L3-G2' }
@@ -27,9 +24,10 @@ const withoutTrack = (list) => list.map(({ specialty, ...g }) => { // eslint-dis
 export function DataProvider({ children }) {
   const { user } = useAuth()
   const canEdit = user.role !== 'enseignant'
+  useState(upgradeStorage) // une fois, avant la première lecture
   const [teachers, setTeachers] = useLocalStorage('teachers', mock.teachers)
   const [rooms, setRooms] = useLocalStorage('rooms', mock.rooms)
-  const [subjects, setSubjects] = useLocalStorage('subjects', mock.subjects, upgradeSubjects)
+  const [subjects, setSubjects] = useLocalStorage('subjects', mock.subjects)
   const [groups, setGroups] = useLocalStorage('groups', mock.groups, withoutTrack)
   const [students, setStudents] = useLocalStorage('students', mock.students)
   const [allSessions, setSessions] = useLocalStorage('sessions', mock.sessions)
@@ -48,9 +46,18 @@ export function DataProvider({ children }) {
     setActivities((a) => [{ id: uid('a'), type, text, at: new Date().toISOString() }, ...a].slice(0, 40))
   }, [setActivities])
 
-  const sessions = useMemo(() => allSessions.filter((s) => s.year === year), [allSessions, year])
+  const week = useWeek(year)
+  // yearSessions : toute l'année ; sessions : semaine en cours ; weekSessions : semaine choisie
+  const yearSessions = useMemo(() => allSessions.filter((s) => s.year === year), [allSessions, year])
+  const sessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.current)), [yearSessions, week.current])
+  const weekSessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.key)), [yearSessions, week.key])
   const maps = useMemo(() => ({ T: byId(teachers), R: byId(rooms), S: byId(subjects), G: byId(groups) }), [teachers, rooms, subjects, groups])
-  const conflicts = useMemo(() => findConflicts(sessions, maps), [sessions, maps])
+  // Pour ouvrir une séance ou un conflit : la semaine en cours d'abord, puis les suivantes, puis les passées
+  const weekOrder = useMemo(() => [...week.weeks.filter((w) => w >= week.current), ...week.weeks.filter((w) => w < week.current)], [week.weeks, week.current])
+  const conflicts = useMemo(() => findConflicts(yearSessions, maps, weekOrder), [yearSessions, maps, weekOrder])
+  const weekConflicts = useMemo(() => findConflicts(weekSessions, maps), [weekSessions, maps])
+  /** Semaine à afficher pour voir cette séance. */
+  const weekFor = (s) => (occurs(s, week.key) ? week.key : commonWeek([s], weekOrder))
 
   const nameOf = (col, item) => (col === 'sessions' ? `${maps.S[item.subjectId]?.name ?? ''} – ${maps.G[item.groupId]?.name ?? ''}` : item.name)
 
@@ -77,8 +84,11 @@ export function DataProvider({ children }) {
       return item
     }
     if (col === 'periods') return savePeriod(item)
+    // Une matière n'est associée qu'aux groupes de son niveau
+    if (col === 'subjects') item = { ...item, groupIds: item.groupIds.filter((id) => maps.G[id]?.level === item.level) }
+    if (col === 'groups' && item.id) setSubjects((l) => l.map((s) => (s.level !== item.level && s.groupIds.includes(item.id) ? { ...s, groupIds: s.groupIds.filter((g) => g !== item.id) } : s)))
     const isNew = !item.id
-    const next = isNew ? { ...item, id: uid(col[0]), ...(col === 'sessions' && { year }) } : item
+    const next = isNew ? { ...item, id: uid(col[0]) } : item
     setters[col]((l) => (isNew ? [next, ...l] : l.map((x) => (x.id === next.id ? { ...x, ...next } : x))))
     // L'effectif d'un groupe n'est jamais inférieur à ses inscrits
     if (col === 'students' && next.groupId) {
@@ -89,6 +99,55 @@ export function DataProvider({ children }) {
     log(isNew ? 'create' : 'update', `${LABELS[col]} ${isNew ? `ajouté${e}` : `modifié${e}`} : ${nameOf(col, next)}`)
     return next
   }
+
+  /** Déplace ou retire la note 1 d'une séance pour une semaine. */
+  const moveMark = (from, to, key) => setRealised((r) => {
+    if (!r[`${from}@${key}`]) return r
+    const { [`${from}@${key}`]: mark, ...rest } = r
+    return to ? { ...rest, [`${to}@${key}`]: mark } : rest
+  })
+
+  /**
+   * Enregistre une séance pour la semaine choisie (scope « week ») ou pour toutes (« all »).
+   * Modifier une seule semaine d'une séance habituelle : elle est retirée de cette semaine et remplacée
+   * par une copie dont `origin` désigne la séance habituelle.
+   */
+  const saveSession = (item, scope) => {
+    if (!canEdit) return null
+    const old = item.id && allSessions.find((s) => s.id === item.id)
+    const key = old?.week || week.key
+    const verb = old ? 'modifiée' : 'ajoutée'
+    let next
+    if (scope === 'week' && old && !old.week) {
+      next = { ...item, id: uid('s'), week: key, skip: [], origin: old.id }
+      setSessions((l) => [next, ...l.map((s) => (s.id === old.id ? { ...s, skip: [...(s.skip ?? []), key] } : s))])
+      moveMark(old.id, next.teacherId === old.teacherId ? next.id : null, key)
+    } else if (scope === 'all' && old?.week && allSessions.some((s) => s.id === old.origin)) {
+      // La version d'une semaine devient la séance habituelle
+      const base = allSessions.find((s) => s.id === old.origin)
+      next = { ...item, id: base.id, week: '', skip: (base.skip ?? []).filter((w) => w !== key), origin: '' }
+      setSessions((l) => l.filter((s) => s.id !== old.id).map((s) => (s.id === base.id ? next : s)))
+      moveMark(old.id, next.teacherId === old.teacherId ? base.id : null, key)
+    } else {
+      next = { ...item, id: item.id ?? uid('s'), year: old?.year ?? year, week: scope === 'week' ? key : '', skip: scope === 'week' ? [] : old?.skip ?? [], origin: scope === 'week' ? old?.origin ?? '' : '' }
+      setSessions((l) => (old ? l.map((s) => (s.id === next.id ? next : s)) : [next, ...l]))
+    }
+    log(old ? 'update' : 'create', `Séance ${verb}${scope === 'week' ? ' pour une semaine' : ''} : ${nameOf('sessions', next)}`)
+    return next
+  }
+
+  /** Supprime une séance pour la semaine choisie, ou partout avec ses versions d'une semaine. */
+  const removeSession = (item, scope) => {
+    if (!canEdit) return
+    if (scope === 'week' && !item.week) {
+      setSessions((l) => l.map((s) => (s.id === item.id ? { ...s, skip: [...(s.skip ?? []), week.key] } : s)))
+      moveMark(item.id, null, week.key)
+    } else setSessions((l) => l.filter((s) => s.id !== item.id && s.origin !== item.id))
+    log('delete', `Séance supprimée${scope === 'week' ? ' pour une semaine' : ''} : ${nameOf('sessions', item)}`)
+  }
+
+  /** Niveaux des séances déjà planifiées pour une matière (ou, pour un groupe, niveaux de leurs matières). */
+  const plannedLevels = (col, id) => [...new Set(allSessions.filter((s) => s[REF[col]] === id).map((s) => (col === 'groups' ? maps.S[s.subjectId] : maps.G[s.groupId])?.level).filter(Boolean))].sort()
 
   /** Nombre de séances (toutes années) qui utilisent cet élément. */
   const usage = (col, id) => (REF[col] ? allSessions.filter((s) => s[REF[col]] === id).length : 0)
@@ -119,17 +178,17 @@ export function DataProvider({ children }) {
     return list.reduce((n, s) => n + marks.filter((m) => m === s.id).length * hoursOf([s]), 0)
   }
   const setSessionRealised = (sessionId, week, value) => {
-    if (!canMark(allSessions.find((s) => s.id === sessionId))) return
+    if (week > weekKey(mondayOf(new Date())) || !canMark(allSessions.find((s) => s.id === sessionId))) return
     setRealised((r) => { const next = { ...r }; if (value) next[`${sessionId}@${week}`] = 1; else delete next[`${sessionId}@${week}`]; return next })
   }
 
   const notifications = useMemo(() => {
     const out = []
-    const mine = (c) => canEdit || c.ids.some((id) => sessions.find((s) => s.id === id)?.teacherId === user.teacherId)
-    conflicts.list.filter(mine).forEach((c) => out.push({ id: `c:${c.type}:${c.ids.join('+')}:${c.day}${c.slot}`, kind: 'conflict', text: c.message, day: c.day, slot: c.slot, sessionId: c.ids[0] }))
+    const mine = (c) => canEdit || c.ids.some((id) => yearSessions.find((s) => s.id === id)?.teacherId === user.teacherId)
+    conflicts.list.filter(mine).forEach((c) => out.push({ id: `c:${c.type}:${c.ids.join('+')}:${c.day}${c.slot}`, kind: 'conflict', text: c.message, day: c.day, slot: c.slot, sessionId: c.ids[0], week: c.week }))
     if (canEdit) activities.slice(0, 6).forEach((a) => out.push({ id: a.id, kind: a.type, text: a.text, at: a.at }))
     return out.map((n) => ({ ...n, read: readIds.includes(n.id) }))
-  }, [conflicts, activities, readIds, sessions, canEdit, user.teacherId])
+  }, [conflicts, activities, readIds, yearSessions, canEdit, user.teacherId])
 
   const markRead = (ids) => setReadIds((r) => [...new Set([...r, ...ids])].slice(-300))
 
@@ -138,13 +197,13 @@ export function DataProvider({ children }) {
     clearStorage()
     setTeachers(mock.teachers); setRooms(mock.rooms); setSubjects(mock.subjects); setGroups(mock.groups); setStudents(mock.students)
     setSessions(mock.sessions); setActivities(mock.buildActivities())
-    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({})
+    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); week.go(week.current)
   }
 
   return (
     <Ctx.Provider value={{
-      teachers, rooms, subjects, groups, students, periods, sessions, ...maps, maps, conflicts, activities,
-      canEdit, year, setYear, notifications, markRead, save, remove, usage, reset, isRealised, realisedHours, canMark, setSessionRealised,
+      teachers, rooms, subjects, groups, students, periods, sessions, yearSessions, weekSessions, week, weekOrder, weekFor, ...maps, maps, conflicts, weekConflicts, activities,
+      canEdit, year, setYear, notifications, markRead, save, remove, saveSession, removeSession, plannedLevels, usage, reset, isRealised, realisedHours, canMark, setSessionRealised,
     }}>
       {children}
     </Ctx.Provider>

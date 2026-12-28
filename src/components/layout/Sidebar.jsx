@@ -22,7 +22,7 @@ function Links({ compact, onNavigate }) {
               {!compact && <span className="flex-1 truncate">{label}</span>}
               {path === '/emplois-du-temps' && n > 0 && user.role !== 'enseignant' && (compact
                 ? <span className="absolute right-2 top-2 size-2 rounded-full bg-warning" />
-                : <span title={`${n} conflits`} className="rounded bg-warning px-1.5 text-xs font-semibold leading-5 text-slate-900">{n}</span>)}
+                : <span title={`${n} conflits`} className="rounded bg-warning px-1.5 text-xs font-semibold leading-5 text-[#131c36]">{n}</span>)}
             </NavLink>
           </li>
         ))}

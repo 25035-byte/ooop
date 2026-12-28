@@ -14,7 +14,7 @@ function Screen({ title, text, children }) {
       <ThemeToggle className="absolute! right-3 top-3" />
       <div className="w-full max-w-sm">
         <div className="mb-5 flex flex-col items-center text-center">
-          <SupnumLogo size={112} className="size-28" />
+          <SupnumLogo size={144} className="size-36" />
           <p className="mt-2 text-xl font-bold tracking-tight">OptiPlan</p>
         </div>
         <section className="panel p-5 sm:p-6">

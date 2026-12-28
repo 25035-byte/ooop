@@ -70,8 +70,8 @@ export default function Header({ onMenu }) {
     <header className="no-print sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
       <div className="flex h-16 items-center gap-1.5 sm:h-[84px] px-3 sm:gap-2 sm:px-6">
         <button type="button" className="btn-icon max-md:hidden lg:hidden" onClick={onMenu} aria-label="Ouvrir le menu"><Menu size={20} /></button>
-        <span className="shrink-0 md:hidden"><Logo compact /></span>
-        <div className="mr-auto min-w-0"><h1 className="truncate text-lg font-bold tracking-tight sm:text-[22px] sm:leading-7">{page ? <><span className="sm:hidden" aria-hidden="true">{page.short}</span><span className="max-sm:sr-only">{page.label}</span></> : 'Page introuvable'}</h1><p className="hidden truncate text-sm text-muted sm:block">{subtitle}</p></div>
+        <Link to="/" aria-label="Accueil OptiPlan" className="mr-auto min-w-0 rounded-lg md:hidden"><Logo phone /></Link>
+        <div className="mr-auto min-w-0 max-md:hidden"><h1 className="truncate text-[22px] font-bold leading-7 tracking-tight">{page?.label ?? 'Page introuvable'}</h1><p className="truncate text-sm text-muted">{subtitle}</p></div>
         {!teacher && <GlobalSearch key={pathname} className="hidden w-60 xl:block" />}
         {!teacher && <button type="button" className="btn-icon xl:hidden" onClick={() => setSearching(!searching)} aria-label={searching ? 'Fermer la recherche' : 'Rechercher'}>{searching ? <X size={18} /> : <Search size={18} />}</button>}
         <select aria-label="Année universitaire" value={year} onChange={(e) => { setYear(e.target.value); toast(`Année ${e.target.value} affichée`) }} className="field hidden w-34 lg:block">

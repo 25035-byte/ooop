@@ -17,7 +17,7 @@ export function useWeek(year, sessions) {
   const current = planned.filter((w) => w <= base).at(-1) ?? planned[0] ?? base
   const key = weeks.includes(choice) ? choice : current
   const i = weeks.indexOf(key)
-  const go = (k) => setChoice(k === current ? null : k)
+  const go = setChoice
   return {
     key, weeks, counts, current, today, monday: dateOf(key), go,
     markable: key <= today, // on ne note pas un cours futur

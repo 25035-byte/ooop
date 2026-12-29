@@ -119,6 +119,7 @@ export function DataProvider({ children }) {
    */
   const saveSession = (item, scope) => {
     if (!canEdit) return null
+    week.go(week.key) // la semaine affichée ne change pas, même si la semaine par défaut change
     const old = item.id && allSessions.find((s) => s.id === item.id)
     const key = old?.week || week.key
     const verb = old ? 'modifiée' : 'ajoutée'
@@ -144,6 +145,7 @@ export function DataProvider({ children }) {
   /** Supprime une séance pour la semaine choisie, ou partout avec ses versions d'une semaine. */
   const removeSession = (item, scope) => {
     if (!canEdit) return
+    week.go(week.key)
     if (scope === 'week' && !item.week) {
       setSessions((l) => l.map((s) => (s.id === item.id ? { ...s, skip: [...(s.skip ?? []), week.key] } : s)))
       moveMark(item.id, null, week.key)
@@ -225,7 +227,7 @@ export function DataProvider({ children }) {
     clearStorage()
     setTeachers(mock.teachers); setRooms(mock.rooms); setSubjects(mock.subjects); setGroups(mock.groups); setStudents(mock.students)
     setSessions(mock.sessions); setActivities(mock.buildActivities())
-    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); setHomework(mock.homework); setImports(mock.IMPORTS); week.go(week.current)
+    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); setHomework(mock.homework); setImports(mock.IMPORTS); week.go(null)
   }
 
   return (

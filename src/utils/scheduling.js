@@ -21,6 +21,9 @@ export const normalize = (s) => String(s ?? '').normalize('NFD').replace(/[\u030
 export const fmtH = (n) => { const m = Math.round(n * 60); return `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}` }
 /** Tous les mots cherchés doivent être présents, dans n'importe quel ordre et sans tenir compte des accents. */
 export const matches = (text, q) => { const t = normalize(text); return normalize(q).split(/\s+/).every((w) => t.includes(w)) }
+/** « G1, G2, G3 » */
+export const groupText = (s, G) => (s.groupIds ?? []).map((id) => G[id]?.name).filter(Boolean).join(', ')
+export const isOnline = (room) => room?.type === 'En ligne'
 export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 export const CONFLICT_TYPES = {
@@ -31,16 +34,18 @@ export const CONFLICT_TYPES = {
 export function ownConflicts(s, { T, R, G }) {
   const out = []
   const key = slotKey(s.day, s.slot)
-  const room = R[s.roomId], group = G[s.groupId], teacher = T[s.teacherId]
-  if (room && group && group.students > room.capacity)
-    out.push({ type: 'capacity', message: `${room.name} (${room.capacity} places) est trop petite pour ${group.name} (${group.students} étudiants)` })
+  const room = R[s.roomId], teacher = T[s.teacherId]
+  // Capacité ou effectif non renseigné : pas de contrôle
+  const size = s.groupIds.reduce((n, id) => n + (Number(G[id]?.students) || 0), 0)
+  if (room?.capacity && size > room.capacity)
+    out.push({ type: 'capacity', message: `${room.name} (${room.capacity} places) est trop petite pour ${groupText(s, G)} (${size} étudiants)` })
   if (teacher?.unavailable?.includes(key)) out.push({ type: 'unavailable', message: `${teacher.name} est indisponible sur ce créneau` })
   if (room?.status === 'Maintenance') out.push({ type: 'unavailable', message: `${room.name} est en maintenance` })
   else if (room?.unavailable?.includes(key)) out.push({ type: 'unavailable', message: `${room.name} est bloquée sur ce créneau` })
   return out
 }
 
-const PAIRS = [['teacher', 'teacherId', 'T', 'enseigne déjà'], ['group', 'groupId', 'G', 'a déjà cours'], ['room', 'roomId', 'R', 'est déjà occupée']]
+const PAIRS = [['teacher', 'teacherId', 'T', 'enseigne déjà'], ['group', 'groupIds', 'G', 'a déjà cours'], ['room', 'roomId', 'R', 'est déjà occupée']]
 
 /**
  * Renvoie la liste des conflits et un index { idSéance: [conflits] }.
@@ -66,9 +71,10 @@ export function findConflicts(sessions, ctx, weeks) {
   for (const cell of Object.values(cells)) {
     for (let i = 0; i < cell.length; i++) for (let j = i + 1; j < cell.length; j++) {
       for (const [type, field, map, verb] of PAIRS) {
-        if (cell[i][field] && cell[i][field] === cell[j][field]) {
-          const names = [cell[i], cell[j]].map((s) => type === 'group' ? ctx.S[s.subjectId]?.name : ctx.G[s.groupId]?.name)
-          add({ type, day: cell[i].day, slot: cell[i].slot, ids: [cell[i].id, cell[j].id], message: `${ctx[map][cell[i][field]]?.name} ${verb} sur ce créneau (${names.join(' / ')})` }, [cell[i], cell[j]])
+        const mine = [cell[i][field]].flat(), shared = [cell[j][field]].flat().filter((id) => id && mine.includes(id))
+        if (shared.length && !(type === 'room' && isOnline(ctx.R[shared[0]]))) {
+          const names = [cell[i], cell[j]].map((s) => type === 'group' ? ctx.S[s.subjectId]?.name : groupText(s, ctx.G))
+          add({ type, day: cell[i].day, slot: cell[i].slot, ids: [cell[i].id, cell[j].id], message: `${shared.map((id) => ctx[map][id]?.name).join(', ')} ${verb} sur ce créneau (${names.join(' / ')})` }, [cell[i], cell[j]])
         }
       }
     }
@@ -85,13 +91,13 @@ export function checkSession(draft, sessions, ctx, weeks) {
 
 export const hoursOf = (sessions) => sessions.reduce((h, s) => h + slotOf(s.slot).hours, 0)
 
-export const roomOccupancy = (sessions, rooms) => rooms.map((r) => ({
+export const roomOccupancy = (sessions, rooms) => rooms.filter((r) => !isOnline(r)).map((r) => ({
   id: r.id, name: r.name,
   value: Math.round((new Set(sessions.filter((s) => s.roomId === r.id).map((s) => slotKey(s.day, s.slot))).size / (DAYS.length * SLOTS.length)) * 100),
 }))
 
 export const teacherLoad = (sessions, teachers) => teachers.map((t) => ({
-  id: t.id, name: t.name, max: Number(t.maxHours), value: Math.round(hoursOf(sessions.filter((s) => s.teacherId === t.id)) * 10) / 10,
+  id: t.id, name: t.name, max: Number(t.maxHours) || null, value: Math.round(hoursOf(sessions.filter((s) => s.teacherId === t.id)) * 10) / 10,
 }))
 
 /** Créneau en cours, sinon le prochain de la semaine (lundi matin après le samedi). */
@@ -104,15 +110,15 @@ export function nextSlot(now = new Date()) {
 
 /**
  * Heures hebdomadaires d'une matière. « Heures par semaine » s'entend pour chaque groupe :
- * prévu = heures × groupes ; planifié = durée réelle des séances. Un groupe non associé mais planifié compte aussi.
+ * prévu = heures × groupes, ou null si les heures ne sont pas renseignées ; planifié = durée réelle des séances. Un groupe non associé mais planifié compte aussi.
  */
 export function subjectHours(subject, sessions) {
   const own = sessions.filter((s) => s.subjectId === subject.id)
-  const ids = [...new Set([...subject.groupIds, ...own.map((s) => s.groupId)])]
-  const groups = ids.map((id) => ({ id, planned: hoursOf(own.filter((s) => s.groupId === id)), expected: subject.groupIds.includes(id) ? Number(subject.weeklyHours) : 0 }))
+  const ids = [...new Set([...subject.groupIds, ...own.flatMap((s) => s.groupIds)])]
+  const groups = ids.map((id) => ({ id, planned: hoursOf(own.filter((s) => s.groupIds.includes(id))), expected: !subject.weeklyHours ? null : subject.groupIds.includes(id) ? Number(subject.weeklyHours) : 0 }))
   own.sort((a, b) => a.day - b.day || slotOf(a.slot).start.localeCompare(slotOf(b.slot).start))
   return {
-    sessions: own, groups, planned: hoursOf(own), expected: subject.groupIds.length * Number(subject.weeklyHours),
+    sessions: own, groups, planned: hoursOf(own), expected: subject.weeklyHours ? subject.groupIds.length * Number(subject.weeklyHours) : null,
     byType: Object.fromEntries(SESSION_TYPES.map((t) => [t, hoursOf(own.filter((s) => s.type === t))])),
   }
 }

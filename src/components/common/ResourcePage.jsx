@@ -45,6 +45,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
   const options = (f) => <><option value="">{f.label} : tous</option>{f.options.map((o) => (typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o}>{o}</option>))}</>
   const optionLabel = (f) => f.options.find((o) => o?.value === values[f.key])?.label ?? values[f.key]
   const used = deleting ? data.usage(collection, deleting.id) : 0
+  const linked = deleting && collection === 'subjects' ? data.homework.filter((h) => h.subjectId === deleting.id).length : 0
   const locked = deleting && protect?.(deleting, used)
 
   const actions = (r) => (
@@ -98,7 +99,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
       {deleting && !locked && (
         <ConfirmDialog
           title={`Supprimer « ${deleting.name} » ?`} onClose={() => setDeleting(null)}
-          message={used ? <>Cette action supprimera aussi <strong>{plural(used, 'séance liée', 'séances liées')}</strong> dans les emplois du temps. Elle est irréversible.</> : 'Aucune séance ne dépend de cet élément. Cette action est irréversible.'}
+          message={linked ? <>Cette action supprimera aussi {used > 0 && <><strong>{plural(used, 'séance')}</strong> et </>}<strong>{plural(linked, 'devoir')}</strong>. Elle est irréversible.</> : used ? <>Cette action supprimera aussi <strong>{plural(used, 'séance liée', 'séances liées')}</strong> dans les emplois du temps. Elle est irréversible.</> : 'Aucune séance ne dépend de cet élément. Cette action est irréversible.'}
           onConfirm={() => { data.remove(collection, deleting); toast(`« ${deleting.name} » supprimé${e}`) }}
         />
       )}

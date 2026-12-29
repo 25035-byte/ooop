@@ -17,8 +17,9 @@ import { useData } from '../context/DataContext'
 import { useActionParam } from '../hooks/useActionParam'
 import { useSessionState } from '../hooks/useSessionState'
 import { IS_PREVIEW } from '../utils/env'
+import HomeworkWeek from '../components/homework/HomeworkWeek'
 import { occurs } from '../utils/weeks'
-import { DAYS, SLOTS, matches, plural, slotKey, slotLabel } from '../utils/scheduling'
+import { DAYS, SLOTS, groupText, matches, plural, slotKey, slotLabel } from '../utils/scheduling'
 
 export default function Timetable() {
   const { user } = useAuth()
@@ -32,10 +33,10 @@ function TimetableView({ own }) {
   const data = useData()
   const readOnly = !!own
   const base = own ? { ...NO_FILTERS, teacherId: own } : NO_FILTERS
-  const { weekSessions: sessions, yearSessions, week, weekFor, groups, weekConflicts: conflicts, S, T, G, R, year, periods } = data
+  const { weekSessions: sessions, yearSessions, week, weekFor, weekConflicts: conflicts, S, T, G, R, year, periods } = data
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useSessionState('planning', own ? base : { ...NO_FILTERS, groupId: groups[0]?.id ?? '' }, (v) => (own ? base : {
+  const [filters, setFilters] = useSessionState('planning', base, (v) => (own ? base : {
     ...NO_FILTERS, ...v, groupId: G[v.groupId] ? v.groupId : '', teacherId: T[v.teacherId] ? v.teacherId : '', roomId: R[v.roomId] ? v.roomId : '', subjectId: S[v.subjectId] ? v.subjectId : '',
   }))
   const [editing, setEditing] = useState(null)
@@ -46,7 +47,7 @@ function TimetableView({ own }) {
 
   const [profile, setProfile] = useState(false)
 
-  useActionParam('nouveau', () => !readOnly && setEditing({ groupId: filters.groupId, teacherId: filters.teacherId, roomId: filters.roomId }))
+  useActionParam('nouveau', () => !readOnly && setEditing({ groupIds: [filters.groupId].filter(Boolean), teacherId: filters.teacherId, roomId: filters.roomId }))
 
   // Lien direct : ?seance=id ouvre la fiche, ?groupe / ?enseignant / ?salle préfiltrent
   useEffect(() => {
@@ -56,21 +57,21 @@ function TimetableView({ own }) {
       const s = yearSessions.find((x) => x.id === id)
       const asked = params.get('semaine')
       const at = s && (week.weeks.includes(asked) && occurs(s, asked) ? asked : weekFor(s))
-      if (at && (!own || s.teacherId === own)) { week.go(at); setFilters(own ? base : { ...NO_FILTERS, groupId: s.groupId }); setViewing(s) } else toast('Cette séance n’existe plus', 'warning')
+      if (at && (!own || s.teacherId === own)) { week.go(at); setFilters(own ? base : NO_FILTERS); setViewing(s) } else toast('Cette séance n’existe plus', 'warning')
     } else if (!own && Object.values(pre).some(Boolean)) setFilters({ ...NO_FILTERS, ...Object.fromEntries(Object.entries(pre).filter(([, v]) => v)) })
     else return
     setParams({}, { replace: true })
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const text = (s) => [S[s.subjectId]?.name, S[s.subjectId]?.code, T[s.teacherId]?.name, G[s.groupId]?.name, R[s.roomId]?.name, s.type, DAYS[s.day]].join(' ')
+  const text = (s) => [S[s.subjectId]?.name, S[s.subjectId]?.code, T[s.teacherId]?.name, groupText(s, G), R[s.roomId]?.name, s.type, DAYS[s.day]].join(' ')
 
   const cells = useMemo(() => {
     const { groupId, teacherId, roomId, subjectId, q } = filters
     const entity = groupId || teacherId || roomId
-    const match = (s) => (!groupId || s.groupId === groupId) && (!teacherId || s.teacherId === teacherId) && (!roomId || s.roomId === roomId) && (!subjectId || s.subjectId === subjectId) &&
+    const match = (s) => (!groupId || s.groupIds.includes(groupId)) && (!teacherId || s.teacherId === teacherId) && (!roomId || s.roomId === roomId) && (!subjectId || s.subjectId === subjectId) &&
       matches(text(s), q)
     // Une séance hors sélection rend quand même le créneau occupé pour la ressource filtrée
-    const related = (s) => !entity || s.groupId === groupId || s.teacherId === teacherId || s.roomId === roomId
+    const related = (s) => !entity || s.groupIds.includes(groupId) || s.teacherId === teacherId || s.roomId === roomId
     const out = {}
     DAYS.forEach((_, day) => SLOTS.forEach(({ id: slot }) => {
       const key = slotKey(day, slot)
@@ -93,14 +94,17 @@ function TimetableView({ own }) {
   // Recherche sans résultat dans la sélection : on propose les autres groupes
   const elsewhere = filters.q.trim() && !shown.length ? sessions.filter((s) => matches(text(s), filters.q)).length : 0
 
-  const create = (day, slot) => setEditing({ day, slot, groupId: filters.groupId, teacherId: filters.teacherId || S[filters.subjectId]?.teacherId || '', roomId: filters.roomId, subjectId: filters.subjectId })
+  const create = (day, slot) => setEditing({ day, slot, groupIds: [filters.groupId].filter(Boolean), teacherId: filters.teacherId || S[filters.subjectId]?.teacherId || '', roomId: filters.roomId, subjectId: filters.subjectId })
   const save = (s, scope) => {
     data.saveSession(s, scope)
     setEditing(null)
     // La séance enregistrée doit rester visible
-    if (filters.groupId && s.groupId !== filters.groupId) setFilters({ ...NO_FILTERS, groupId: s.groupId })
+    if (filters.groupId && !s.groupIds.includes(filters.groupId)) setFilters({ ...NO_FILTERS, groupId: s.groupIds[0] })
     toast(`Séance ${s.id ? 'modifiée' : 'ajoutée'} : ${slotLabel(s.day, s.slot)}, ${scope === 'week' ? 'cette semaine' : 'toutes les semaines'}`)
   }
+
+  // Ouverture sur la dernière semaine planifiée quand celle en cours n'a pas encore d'emploi du temps
+  const waiting = week.current !== week.today && week.key === week.current && week.weeks.includes(week.today)
 
   const slotSessions = listing && [...cells[slotKey(listing.day, listing.slot)].visible, ...cells[slotKey(listing.day, listing.slot)].hidden]
 
@@ -129,12 +133,14 @@ function TimetableView({ own }) {
           {elsewhere > 0 && <button type="button" className="btn-primary max-sm:w-full" onClick={() => setFilters({ ...NO_FILTERS, q: filters.q })}>Chercher partout</button>}
         </div>
       )}
+      {waiting && shown.length > 0 && <p role="status" className="no-print flex items-start gap-2.5 rounded-xl bg-violet-50 px-4 py-3"><Info size={18} className="mt-0.5 shrink-0 text-secondary" />L'emploi du temps de la semaine en cours n'est pas encore enregistré. Voici le dernier disponible.</p>}
+      <HomeworkWeek subjectIds={filters.subjectId ? [filters.subjectId] : filters.groupId || filters.roomId || filters.teacherId ? shown.map((s) => s.subjectId) : null} />
       <WeeklyGrid jumpKey={JSON.stringify([filters, week.key])} cells={cells} filter={filters.status} readOnly={readOnly} onCreate={create} onOpen={setViewing} onList={(day, slot) => setListing({ day, slot })} />
 
       {listing && (
         <Modal title={slotLabel(listing.day, listing.slot)} subtitle={plural(slotSessions.length, 'séance')} onClose={() => setListing(null)} footer={!readOnly && <button type="button" className="btn-primary" onClick={() => { setListing(null); create(listing.day, listing.slot) }}><Plus size={16} />Ajouter sur ce créneau</button>}>
           <ul className="-mx-2 divide-y divide-line">
-            {slotSessions.map((s) => <li key={s.id}><button type="button" onClick={() => { setListing(null); setViewing(s) }} className="flex w-full items-center gap-3 rounded px-2 py-2.5 text-left hover:bg-slate-50"><span className="min-w-0 flex-1"><span className="block font-medium">{S[s.subjectId]?.name}</span><span className="block text-sm text-muted">{G[s.groupId]?.name} · {T[s.teacherId]?.name} · {R[s.roomId]?.name}</span></span><Badge tone={conflicts.bySession[s.id] ? 'orange' : 'red'}>{conflicts.bySession[s.id] ? 'Conflit' : 'Occupé'}</Badge></button></li>)}
+            {slotSessions.map((s) => <li key={s.id}><button type="button" onClick={() => { setListing(null); setViewing(s) }} className="flex w-full items-center gap-3 rounded px-2 py-2.5 text-left hover:bg-slate-50"><span className="min-w-0 flex-1"><span className="block font-medium">{S[s.subjectId]?.name}</span><span className="block text-sm text-muted">{s.type} · {groupText(s, G)} · {T[s.teacherId]?.name} · {R[s.roomId]?.name}</span></span><Badge tone={conflicts.bySession[s.id] ? 'orange' : 'red'}>{conflicts.bySession[s.id] ? 'Conflit' : 'Occupé'}</Badge></button></li>)}
           </ul>
         </Modal>
       )}
@@ -144,7 +150,7 @@ function TimetableView({ own }) {
         onDuplicate={() => { const { id, day, slot, week: _w, skip, origin, ...copy } = viewing; // eslint-disable-line no-unused-vars
           setEditing(copy); setViewing(null) }} />}
       {editing && <SessionModal session={editing} onClose={() => setEditing(null)} onSave={save} />}
-      {deleting && <ConfirmDialog title="Supprimer cette séance ?" onClose={() => setDeleting(null)} message={<><strong>{S[deleting.subjectId]?.name}</strong> ({G[deleting.groupId]?.name}), {slotLabel(deleting.day, deleting.slot)}. Le créneau redeviendra libre.
+      {deleting && <ConfirmDialog title="Supprimer cette séance ?" onClose={() => setDeleting(null)} message={<><strong>{S[deleting.subjectId]?.name}</strong> ({deleting.type}, {groupText(deleting, G)}), {slotLabel(deleting.day, deleting.slot)}. Le créneau redeviendra libre.
         {deleting.week ? <p className="mt-2">Cette séance n'existe que cette semaine.</p> : <div className="mt-4"><ScopeChoice label="Supprimer pour" value={scope} onChange={setScope} /></div>}</>} onConfirm={() => { data.removeSession(deleting, scope); toast(deleting.week || scope === 'week' ? 'Séance supprimée pour cette semaine' : 'Séance supprimée de toutes les semaines') }} />}
     </div>
   )

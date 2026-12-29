@@ -43,14 +43,15 @@ export function DayChart({ sessions, ...rest }) {
 
 export function TeacherLoadChart({ data, ...rest }) {
   const rows = [...data].sort((a, b) => b.value - a.value)
+  const top = rows[0]?.value || 1 // sans maximum renseigné : comparaison avec le plus chargé
   return (
-    <ChartCard title="Charge horaire des enseignants" subtitle="Heures planifiées par semaine sur le maximum autorisé" table={{ head: ['Enseignant', 'Planifié', 'Maximum'], rows: rows.map((r) => [r.name, `${fmt(r.value)} h`, `${fmt(r.max)} h`]) }} {...rest}>
+    <ChartCard title="Charge horaire des enseignants" subtitle="Heures planifiées dans la semaine" table={{ head: ['Enseignant', 'Planifié', 'Maximum'], rows: rows.map((r) => [r.name, `${fmt(r.value)} h`, r.max ? `${fmt(r.max)} h` : '—']) }} {...rest}>
       <ul className="max-h-80 space-y-3 overflow-y-auto">
         {rows.map((r) => (
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
             <span>{r.name}</span>
-            <span className="whitespace-nowrap text-right tabular-nums text-muted"><strong className={r.value > r.max ? 'text-danger' : 'text-ink'}>{fmt(r.value)} h</strong> / {fmt(r.max)} h</span>
-            <span className="col-span-2"><Meter value={r.value} max={r.max} over={r.value > r.max} label={`Charge de ${r.name}`} /></span>
+            <span className="whitespace-nowrap text-right tabular-nums text-muted"><strong className={r.max && r.value > r.max ? 'text-danger' : 'text-ink'}>{fmt(r.value)} h</strong>{r.max && ` / ${fmt(r.max)} h`}</span>
+            <span className="col-span-2"><Meter value={r.value} max={r.max ?? top} over={!!r.max && r.value > r.max} label={`Charge de ${r.name}`} /></span>
           </li>
         ))}
       </ul>
@@ -80,7 +81,7 @@ const TYPE_COLORS = [C.blue, C.green, C.red]
 export function SessionTypeChart({ sessions, ...rest }) {
   const rows = SESSION_TYPES.map((name, i) => ({ name, value: sessions.filter((s) => s.type === name).length, fill: TYPE_COLORS[i] }))
   return (
-    <ChartCard title="Types de séances" subtitle="Cours, travaux dirigés et pratiques" table={{ head: ['Type', 'Séances'], rows: rows.map((r) => [r.name, r.value]) }} {...rest}>
+    <ChartCard title="Types de séances" subtitle="Cours magistraux, travaux dirigés et pratiques" table={{ head: ['Type', 'Séances'], rows: rows.map((r) => [r.name, r.value]) }} {...rest}>
       <ResponsiveContainer width="100%" height={240}>
         <PieChart>
           <Pie data={rows} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="90%" paddingAngle={3} stroke="none" animationBegin={0} animationDuration={400} />

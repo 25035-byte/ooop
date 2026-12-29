@@ -6,14 +6,14 @@ export const asList = (v) => (Array.isArray(v) ? v : v ? [v] : [])
 
 const REQ = 'Ce champ est obligatoire'
 
-/** Champ relié à React Hook Form : text, number, email, select, checkboxes, textarea. */
-export default function FormField({ name, label, type = 'text', options = [], required, rules = {}, hint, full, half, placeholder, all, empty, ...rest }) {
+/** Champ relié à React Hook Form : text, number, email, select, checkboxes (chips : version compacte), textarea. */
+export default function FormField({ name, label, type = 'text', options = [], required, rules = {}, hint, full, half, placeholder, all, empty, chips, ...rest }) {
   const { register, setValue, watch, formState: { errors } } = useFormContext()
   const id = useId()
   const error = errors[name]
   const reg = register(name, {
     ...(required && type !== 'checkboxes' && { required: REQ, validate: (v) => typeof v !== 'string' || v.trim() !== '' || REQ }),
-    ...(type === 'number' && { valueAsNumber: true, validate: (v) => !Number.isNaN(v) || REQ }),
+    ...(type === 'number' && { valueAsNumber: true, ...(required && { validate: (v) => (v != null && !Number.isNaN(v)) || REQ }) }),
     ...(type === 'email' && { pattern: { value: /^\S+@\S+\.\S+$/, message: 'Adresse e-mail invalide' } }),
     ...rules,
   })
@@ -35,10 +35,10 @@ export default function FormField({ name, label, type = 'text', options = [], re
           {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : type === 'checkboxes' ? (
-        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        <div className={chips ? 'flex flex-wrap gap-2' : 'grid gap-x-4 gap-y-2 sm:grid-cols-2'}>
           {!opts.length && <p className="text-muted sm:col-span-2">{empty}</p>}
           {opts.map((o) => (
-            <label key={o.value} className="flex items-center gap-2.5 py-1 pointer-coarse:min-h-11"><input type="checkbox" value={o.value} {...reg} className="size-4.5 shrink-0 accent-brand" />{o.label}</label>
+            <label key={o.value} className={chips ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-2.5 py-1.5 font-medium has-checked:border-secondary has-checked:bg-violet-50 has-checked:text-secondary pointer-coarse:min-h-11' : 'flex items-center gap-2.5 py-1 pointer-coarse:min-h-11'}><input type="checkbox" value={o.value} {...reg} className="size-4.5 shrink-0 accent-brand" />{o.label}</label>
           ))}
         </div>
       ) : type === 'textarea' ? (

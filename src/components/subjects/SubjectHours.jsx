@@ -10,6 +10,7 @@ export const TypeHours = ({ byType }) => <>{Object.entries(byType).filter(([, h]
 
 /** Reste à planifier, complet ou dépassement. */
 export function HoursStatus({ planned, expected }) {
+  if (expected == null) return null
   const left = Math.round((expected - planned) * 60) / 60
   if (left > 0) return <Badge tone="orange">Reste {fmtH(left)}</Badge>
   return left < 0 ? <Badge tone="red">+{fmtH(-left)}</Badge> : <Badge tone="green">Complet</Badge>
@@ -17,14 +18,14 @@ export function HoursStatus({ planned, expected }) {
 
 /** Toutes les heures hebdomadaires d'une matière : total, par type, par groupe et séances. */
 export default function SubjectHours({ id, onClose }) {
-  const { S, T, G, weekSessions, yearSessions, week, isRealised, realisedHours } = useData()
+  const { S, T, G, weekSessions, yearSessions, week, isRealised, realisedHours, teachersOf } = useData()
   const s = S[id]
   if (!s) return null
   const h = subjectHours(s, weekSessions)
   const list = h.sessions
   const done = list.filter((x) => isRealised(x.id, week.key))
   return (
-    <Modal title={s.name} subtitle={`${s.code} · ${s.level || 'Niveau à préciser'} · ${specialtyText(s)} · ${T[s.teacherId]?.name ?? 'Non attribuée'}`} onClose={onClose}
+    <Modal title={s.name} subtitle={`${s.code} · ${s.level || 'Niveau à préciser'} · ${specialtyText(s)} · ${teachersOf(id).map((t) => T[t].name).join(', ') || 'Non attribuée'}`} onClose={onClose}
       footer={<button type="button" className="btn-primary" onClick={onClose}>Fermer</button>}>
       <div className="space-y-6">
         <dl className="grid grid-cols-3 gap-2">
@@ -37,11 +38,11 @@ export default function SubjectHours({ id, onClose }) {
             <ul className="space-y-3">
               {h.groups.map((g) => (
                 <li key={g.id}>
-                  <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{G[g.id]?.name ?? 'Groupe supprimé'}</span><span className="ml-auto tabular-nums">{fmtH(g.planned)} / {fmtH(g.expected)}</span><HoursStatus {...g} /></div>
-                  <Meter value={g.planned} max={g.expected || g.planned} over={g.planned > g.expected} label={`Heures de ${G[g.id]?.name}`} />
+                  <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="font-medium">{G[g.id]?.name ?? 'Groupe supprimé'}</span><span className="ml-auto tabular-nums">{fmtH(g.planned)}{g.expected != null && ` / ${fmtH(g.expected)}`}</span><HoursStatus {...g} /></div>
+                  <Meter value={g.planned} max={g.expected || g.planned} over={g.expected != null && g.planned > g.expected} label={`Heures de ${G[g.id]?.name}`} />
                 </li>
               ))}
-              <li className="flex flex-wrap items-center gap-3 border-t border-line pt-3 font-semibold"><span>Total</span><span className="ml-auto tabular-nums">{fmtH(h.planned)} / {fmtH(h.expected)}</span></li>
+              <li className="flex flex-wrap items-center gap-3 border-t border-line pt-3 font-semibold"><span>{h.expected == null ? 'Heures enseignées' : 'Total'}</span><span className="ml-auto tabular-nums">{fmtH(h.planned)}{h.expected != null && ` / ${fmtH(h.expected)}`}</span></li>
             </ul>
           ) : <p className="text-muted">Aucun groupe associé à cette matière.</p>}
         </section>

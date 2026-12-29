@@ -18,6 +18,7 @@ const Groups = lazy(() => import('./pages/Groups'))
 const Timetable = lazy(() => import('./pages/Timetable'))
 const MySubjects = lazy(() => import('./pages/MySubjects'))
 const Accounts = lazy(() => import('./pages/Accounts'))
+const Homework = lazy(() => import('./pages/Homework'))
 const Periods = lazy(() => import('./pages/Periods'))
 
 // Adresses directes (/emplois-du-temps) : vercel.json renvoie toutes les pages vers index.html.
@@ -51,6 +52,7 @@ export default function App() {
               <Route path="matieres" element={<SubjectsByRole />} />
               <Route path="groupes" element={<Groups />} />
               <Route path="emplois-du-temps" element={<Timetable />} />
+              <Route path="devoirs" element={<Homework />} />
               <Route path="plages" element={<Periods />} />
               <Route path="comptes" element={<Accounts />} />
               <Route path="*" element={<EmptyState icon={MapPinOff} title="Cette page n'existe pas" action={<Link to="/" className="btn-primary">Retour au tableau de bord</Link>} />} />

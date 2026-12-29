@@ -27,9 +27,9 @@ export const subjectFields = ({ teachers, groups, plannedLevels }) => {
         const other = all.id ? plannedLevels('subjects', all.id).filter((l) => l !== v) : []
         return !other.length || `Des séances de cette matière sont planifiées en ${other.join(' et ')}. Modifiez-les ou supprimez-les d'abord.`
       } } },
-    { name: 'teacherId', label: 'Enseignant', type: 'select', required: true, options: teachers.map(option) },
+    { name: 'teacherId', label: 'Enseignant', type: 'select', options: teachers.map(option), hint: 'Facultatif si plusieurs enseignants se partagent la matière' },
     { name: 'specialties', label: 'Spécialités', type: 'checkboxes', required: true, full: true, options: SPECIALTY_OPTIONS, all: 'Toutes (tronc commun)', rules: { validate: (v) => asList(v).length > 0 || 'Cochez au moins une spécialité' } },
-    { name: 'weeklyHours', label: 'Heures par semaine et par groupe', type: 'number', required: true, min: 0.5, rules: { min: { value: 0.5, message: 'Minimum 0,5 h' }, max: { value: 20, message: 'Maximum 20 h' } } },
-    { name: 'groupIds', label: 'Groupes associés', type: 'checkboxes', full: true, options: (v) => inLevel(v.level).map(option), empty: 'Choisissez un niveau pour voir ses groupes.' },
+    { name: 'weeklyHours', label: 'Heures par semaine et par groupe', type: 'number', hint: 'Facultatif', min: 0.5, rules: { min: { value: 0.5, message: 'Minimum 0,5 h' }, max: { value: 20, message: 'Maximum 20 h' } } },
+    { name: 'groupIds', label: 'Groupes associés', type: 'checkboxes', chips: true, full: true, options: (v) => inLevel(v.level).map(option), empty: 'Choisissez un niveau pour voir ses groupes.' },
   ]
 }

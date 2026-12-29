@@ -1,7 +1,7 @@
 # OptiPlan – Frontend
 
-Plateforme académique : tableau de bord, enseignants, étudiants, salles, matières, groupes, emplois du temps et plages horaires.
-Application React complète, sans backend : les données sont fictives et enregistrées dans le navigateur (LocalStorage).
+Plateforme académique : tableau de bord, enseignants, étudiants, salles, matières, groupes, emplois du temps, devoirs et plages horaires.
+Application React sans backend : les données partent des emplois du temps officiels de SupNum et sont enregistrées dans le navigateur (LocalStorage).
 
 ## Démarrer
 
@@ -28,9 +28,10 @@ src/
     layout/        Sidebar, BottomNav (téléphone), Header, MainLayout, recherche globale, nav.js (menu)
     dashboard/     StatCard
     timetable/     WeeklyGrid, ScheduleCell, SessionModal, ScheduleFilters
+    homework/      devoirs : formulaire, dates et statuts
     common/        DataTable, Modal, SearchBar, ConfirmDialog, Toast, ResourcePage (CRUD), charts…
   context/         AuthContext : comptes et rôles ; DataContext : état global, CRUD, conflits, notifications
-  data/            mockData.js
+  data/            mockData.js (listes de choix), supnum/ (emplois du temps officiels, un fichier par semaine)
   hooks/           useLocalStorage, useActionParam
   pages/           une page par entrée du menu
   utils/           scheduling.js (créneaux, conflits), env.js
@@ -73,6 +74,20 @@ Chaque matière a **un seul niveau** (`level`) et **une ou plusieurs spécialit�
 ## Semaines
 
 L'emploi du temps et les matières s'affichent pour la semaine choisie (septembre à juillet). Une séance a lieu chaque semaine sauf celles de `skip` ; si `week` est renseigné (date du lundi), elle n'a lieu que cette semaine-là. `origin` désigne la séance habituelle qu'elle remplace. Les conflits ne sont signalés qu'entre séances d'une même semaine.
+
+La semaine ouverte par défaut est celle en cours si elle a des séances, sinon la dernière planifiée. Les numéros (« Semaine 12 ») sont ceux de SupNum.
+
+## Emplois du temps officiels
+
+`data/supnum/semaine-12.js` recopie le PDF « L2 — IDS — Semaine 12 (21/12/2026 au 27/12/2026) » : 62 séances. Ce que le PDF ne donne pas (capacité, effectif, grade, e-mail, heures prévues) reste vide.
+
+Pour ajouter une semaine : créer `semaine-13.js` sur le même modèle et l'ajouter à `OFFICIAL_WEEKS` dans `data/supnum/index.js`. Elle s'installe au chargement suivant, sans toucher aux données déjà enregistrées. Les anciennes données fictives sont retirées une fois ; une copie reste dans `optiplan:sauvegarde`.
+
+Une séance peut réunir plusieurs groupes (`groupIds`), par exemple un cours en ligne pour G1 à G4.
+
+## Devoirs
+
+Collection `homework` : `{ id, subjectId, title, description, due, groupIds, status }`. La semaine se déduit de la date de remise. « En retard » n'est pas enregistré : c'est un devoir non terminé dont la date est passée. L'enseignant gère les devoirs de ses matières ; supprimer une matière supprime ses devoirs.
 
 ## Séances réalisées
 

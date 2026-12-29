@@ -58,7 +58,7 @@ export default function GroupsByLevel({ rows, groups, subjects, actions, edit, c
           <section key={level} aria-label={`Niveau ${level}`}>
             <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-slate-50 px-4 py-2.5">
               <h2 className="text-[17px] font-bold">{level} <span className="font-semibold text-secondary">– Tronc commun</span></h2>
-              <p className="text-sm text-muted">{plural(shown.length, 'groupe')} · {plural(shown.reduce((n, g) => n + Number(g.students), 0), 'étudiant')}</p>
+              <p className="text-sm text-muted">{plural(shown.length, 'groupe')}{shown.some((g) => g.students > 0) && ` · ${plural(shown.reduce((n, g) => n + Number(g.students), 0), 'étudiant')}`}</p>
               <button type="button" className="btn -mr-2 ml-auto px-2! text-secondary hover:bg-violet-100" aria-label={`Ajouter un groupe en ${level}`} onClick={() => create({ level, name: nextName(level, groups) })}><Plus size={16} />Groupe</button>
             </header>
             <ul className="divide-y divide-line px-4">

@@ -13,7 +13,7 @@ export default function EntityFormModal({ title, fields, defaults, onSubmit, onC
   const values = form.watch()
   // Une seule case dans la liste : le navigateur ne renvoie pas de tableau
   const boxes = new Set(fields.filter((f) => f.type === 'checkboxes').map((f) => f.name))
-  const clean = (k, x) => (boxes.has(k) ? asList(x) : typeof x === 'string' ? x.trim() : x)
+  const clean = (k, x) => (boxes.has(k) ? asList(x) : typeof x === 'string' ? x.trim() : Number.isNaN(x) ? null : x)
   return (
     <Modal title={title} onClose={onClose} dirty={form.formState.isDirty} footer={(close) => <>
       <button type="button" className="btn-outline" onClick={close}>Annuler</button>

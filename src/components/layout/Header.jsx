@@ -6,6 +6,7 @@ import { ROLES, useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
 import { useTheme } from '../../hooks/useTheme'
 import { slotLabel } from '../../utils/scheduling'
+import { dateOf } from '../../utils/weeks'
 import ActivityIcon from '../common/ActivityIcon'
 import PasswordForm from '../auth/PasswordForm'
 import ConfirmDialog from '../common/ConfirmDialog'
@@ -51,7 +52,7 @@ function Notifications() {
 const menuItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-slate-100'
 
 export default function Header({ onMenu }) {
-  const { year, setYear, reset } = useData()
+  const { year, setYear, reset, week } = useData()
   const { user, logout } = useAuth()
   const teacher = user.role === 'enseignant'
   const passwordForm = useId()
@@ -64,7 +65,7 @@ export default function Header({ onMenu }) {
   useEffect(() => setSearching(false), [pathname])
   const page = NAV.find((n) => n.path === pathname)
   // Ces pages ont leur propre choix de semaine
-  const subtitle = WEEK_PAGES.includes(pathname) ? `Année ${year}` : [weekLabel(), year].join(' · ')
+  const subtitle = WEEK_PAGES.includes(pathname) ? `Année ${year}` : [weekLabel(dateOf(week.current)), year].join(' · ')
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
   return (
@@ -88,12 +89,12 @@ export default function Header({ onMenu }) {
               {user.role === 'admin' && <Link to="/comptes" onClick={close} className={menuItem}><ShieldCheck size={16} className="text-slate-500" />Gérer les comptes</Link>}
               <button type="button" onClick={theme.toggle} className={`${menuItem} sm:hidden`}>{theme.dark ? <Sun size={16} className="text-slate-500" /> : <Moon size={16} className="text-slate-500" />}{theme.label}</button>
               <button type="button" onClick={() => { close(); setPassword(true) }} className={menuItem}><KeyRound size={16} className="text-slate-500" />Changer le mot de passe</button>
-              {user.role === 'admin' && <button type="button" onClick={() => { close(); setConfirm(true) }} className={menuItem}><RotateCcw size={16} className="text-slate-500" />Réinitialiser la démo</button>}
+              {user.role === 'admin' && <button type="button" onClick={() => { close(); setConfirm(true) }} className={menuItem}><RotateCcw size={16} className="text-slate-500" />Rétablir les données SupNum</button>}
               <button type="button" onClick={logout} className={`${menuItem} text-danger`}><LogOut size={16} />Se déconnecter</button>
             </div>
           </>}
         </Popover>
-        {page && !teacher && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
+        {page && (!teacher || pathname === '/devoirs') && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
           <span className="grid size-7 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={17} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
         </Link>}
       </div>
@@ -104,7 +105,7 @@ export default function Header({ onMenu }) {
           <button type="submit" form={passwordForm} className="btn-primary">Enregistrer</button>
         </>}><PasswordForm id={passwordForm} onDone={() => { setPassword(false); toast('Mot de passe modifié') }} /></Modal>
       )}
-      {confirm && <ConfirmDialog title="Réinitialiser la démonstration ?" confirmLabel="Réinitialiser" onClose={() => setConfirm(false)} message="Toutes vos modifications seront remplacées par les données de démonstration d'origine. Les comptes sont conservés." onConfirm={() => { reset(); toast('Données de démonstration restaurées') }} />}
+      {confirm && <ConfirmDialog title="Rétablir les données de SupNum ?" confirmLabel="Rétablir" onClose={() => setConfirm(false)} message="Les emplois du temps officiels de SupNum seront rétablis. Tout ce que vous avez ajouté ou modifié sera supprimé, y compris les devoirs. Les comptes sont conservés." onConfirm={() => { reset(); toast('Données de SupNum rétablies') }} />}
     </header>
   )
 }

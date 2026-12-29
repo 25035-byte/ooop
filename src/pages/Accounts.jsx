@@ -52,7 +52,7 @@ function AccountForm({ account, onClose, onCreated }) {
         <form id={id} noValidate onSubmit={form.handleSubmit(submit)} className="grid grid-cols-2 gap-4">
           {lockedRole ? <p className="col-span-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-700">Rôle : <strong>{ROLES[account.role].label}</strong> (non modifiable ici)</p>
             : <FormField full name="role" label="Rôle" type="select" required options={Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label }))} hint={ROLES[role]?.text} />}
-          {role === 'enseignant' && <FormField full name="teacherId" label="Enseignant concerné" type="select" required options={free.map((t) => ({ value: t.id, label: `${t.name} · ${t.department}` }))} hint="Le compte affichera son emploi du temps" />}
+          {role === 'enseignant' && <FormField full name="teacherId" label="Enseignant concerné" type="select" required options={free.map((t) => ({ value: t.id, label: `${t.name}${t.department && ' · '}${t.department}` }))} hint="Le compte affichera son emploi du temps" />}
           <FormField name="name" label="Nom complet" required autoComplete="off" />
           <FormField name="email" label="E-mail de connexion" type="email" required autoComplete="off" rules={{ validate: (v) => !emailTaken(v, account.id) || 'Un compte utilise déjà cet e-mail' }} />
           {reset ? <div className="col-span-2">

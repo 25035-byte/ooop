@@ -3,7 +3,7 @@ import * as mock from '../data/mockData'
 import { clearStorage, useLocalStorage } from '../hooks/useLocalStorage'
 import { useWeek } from '../hooks/useWeek'
 import { useAuth } from './AuthContext'
-import { byId, findConflicts, hoursOf, setSlots, slotKey, uid } from '../utils/scheduling'
+import { byId, findConflicts, groupText, hoursOf, setSlots, slotKey, uid } from '../utils/scheduling'
 import { upgradeStorage } from '../utils/upgrade'
 import { commonWeek, mondayOf, occurs, weekKey } from '../utils/weeks'
 
@@ -11,7 +11,8 @@ const Ctx = createContext(null)
 export const useData = () => useContext(Ctx)
 
 const LABELS = { teachers: 'Enseignant', students: 'Étudiant', rooms: 'Salle', subjects: 'Matière', groups: 'Groupe', sessions: 'Séance', periods: 'Plage' }
-const REF = { teachers: 'teacherId', rooms: 'roomId', subjects: 'subjectId', groups: 'groupId', periods: 'slot' }
+const REF = { teachers: 'teacherId', rooms: 'roomId', subjects: 'subjectId', groups: 'groupIds', periods: 'slot' }
+const uses = (s, field, id) => [s[field]].flat().includes(id)
 const FEMININE = ['rooms', 'subjects', 'sessions', 'periods']
 
 // Groupes enregistrés avant le passage au tronc commun : spécialité retirée, noms d'exemple mis à jour
@@ -35,6 +36,10 @@ export function DataProvider({ children }) {
   const [year, setYear] = useLocalStorage('year', mock.CURRENT_YEAR)
   const [readIds, setReadIds] = useLocalStorage('read', [])
   const [periods, setPeriods] = useLocalStorage('periods', mock.periods)
+  // Devoirs : { id, subjectId, title, description, due: '2027-01-08', groupIds, status }
+  const [allHomework, setHomework] = useLocalStorage('homework', mock.homework)
+  // Semaines officielles installées (voir data/supnum et utils/upgrade)
+  const [, setImports] = useLocalStorage('imports', mock.IMPORTS)
   // Séances réalisées : { "idSéance@lundi": 1 }. Absent = 0.
   const [realised, setRealised] = useLocalStorage('realised', {})
   // Avant tout calcul ou affichage : horaires à jour pour les fonctions de planning
@@ -46,9 +51,9 @@ export function DataProvider({ children }) {
     setActivities((a) => [{ id: uid('a'), type, text, at: new Date().toISOString() }, ...a].slice(0, 40))
   }, [setActivities])
 
-  const week = useWeek(year)
   // yearSessions : toute l'année ; sessions : semaine en cours ; weekSessions : semaine choisie
   const yearSessions = useMemo(() => allSessions.filter((s) => s.year === year), [allSessions, year])
+  const week = useWeek(year, yearSessions)
   const sessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.current)), [yearSessions, week.current])
   const weekSessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.key)), [yearSessions, week.key])
   const maps = useMemo(() => ({ T: byId(teachers), R: byId(rooms), S: byId(subjects), G: byId(groups) }), [teachers, rooms, subjects, groups])
@@ -59,7 +64,7 @@ export function DataProvider({ children }) {
   /** Semaine à afficher pour voir cette séance. */
   const weekFor = (s) => (occurs(s, week.key) ? week.key : commonWeek([s], weekOrder))
 
-  const nameOf = (col, item) => (col === 'sessions' ? `${maps.S[item.subjectId]?.name ?? ''} – ${maps.G[item.groupId]?.name ?? ''}` : item.name)
+  const nameOf = (col, item) => (col === 'sessions' ? `${maps.S[item.subjectId]?.name ?? ''} – ${groupText(item, maps.G)}` : item.name)
 
   /** Le code sert d'identifiant : le renommer met à jour séances et indisponibilités. */
   const savePeriod = (item) => {
@@ -147,16 +152,19 @@ export function DataProvider({ children }) {
   }
 
   /** Niveaux des séances déjà planifiées pour une matière (ou, pour un groupe, niveaux de leurs matières). */
-  const plannedLevels = (col, id) => [...new Set(allSessions.filter((s) => s[REF[col]] === id).map((s) => (col === 'groups' ? maps.S[s.subjectId] : maps.G[s.groupId])?.level).filter(Boolean))].sort()
+  const plannedLevels = (col, id) => [...new Set(allSessions.filter((s) => uses(s, REF[col], id)).flatMap((s) => (col === 'groups' ? [maps.S[s.subjectId]] : s.groupIds.map((g) => maps.G[g]))).map((x) => x?.level).filter(Boolean))].sort()
 
   /** Nombre de séances (toutes années) qui utilisent cet élément. */
-  const usage = (col, id) => (REF[col] ? allSessions.filter((s) => s[REF[col]] === id).length : 0)
+  const usage = (col, id) => (REF[col] ? allSessions.filter((s) => uses(s, REF[col], id)).length : 0)
 
   /** Supprime un élément ainsi que les séances qui en dépendent. */
   const remove = (col, item) => {
     if (!canEdit) return
     setters[col]((l) => l.filter((x) => x.id !== item.id))
-    if (REF[col]) setSessions((l) => l.filter((s) => s[REF[col]] !== item.id))
+    if (col === 'groups') setSessions((l) => l.map((s) => ({ ...s, groupIds: s.groupIds.filter((g) => g !== item.id) })).filter((s) => s.groupIds.length))
+    else if (REF[col]) setSessions((l) => l.filter((s) => s[REF[col]] !== item.id))
+    if (col === 'subjects') setHomework((l) => l.filter((h) => h.subjectId !== item.id))
+    if (col === 'groups') setHomework((l) => l.map((h) => ({ ...h, groupIds: h.groupIds.filter((g) => g !== item.id) })))
     if (col === 'teachers') setSubjects((l) => l.map((s) => (s.teacherId === item.id ? { ...s, teacherId: '' } : s)))
     if (col === 'periods') {
       const clean = (l) => l.map((x) => ({ ...x, unavailable: x.unavailable.filter((k) => k.slice(2) !== item.id) }))
@@ -167,6 +175,26 @@ export function DataProvider({ children }) {
       setStudents((l) => l.map((s) => (s.groupId === item.id ? { ...s, groupId: '' } : s)))
     }
     log('delete', `${LABELS[col]} supprimé${FEMININE.includes(col) ? 'e' : ''} : ${nameOf(col, item)}`)
+  }
+
+  /** Enseignants d'une matière : le responsable puis ceux de ses séances de l'année. */
+  const teachersOf = (subjectId) => [...new Set([maps.S[subjectId]?.teacherId, ...yearSessions.filter((s) => s.subjectId === subjectId).map((s) => s.teacherId)])].filter((id) => maps.T[id])
+
+  // Devoirs de l'année affichée (septembre à août). Un enseignant voit et gère ceux de ses matières.
+  const canHomework = (subjectId) => canEdit || (!!user.teacherId && teachersOf(subjectId).includes(user.teacherId))
+  const homework = allHomework.filter((h) => { const y = Number(h.due.slice(0, 4)) - (h.due.slice(5, 7) < '09' ? 1 : 0); return `${y}-${y + 1}` === year && canHomework(h.subjectId) })
+    .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title, 'fr'))
+  const saveHomework = (item) => {
+    if (!canHomework(item.subjectId)) return null
+    const next = { ...item, id: item.id ?? uid('d') }
+    setHomework((l) => (item.id ? l.map((h) => (h.id === item.id ? next : h)) : [next, ...l]))
+    log(item.id ? 'update' : 'create', `Devoir ${item.id ? 'modifié' : 'ajouté'} : ${next.title} (${maps.S[next.subjectId]?.name ?? ''})`)
+    return next
+  }
+  const removeHomework = (item) => {
+    if (!canHomework(item.subjectId)) return
+    setHomework((l) => l.filter((h) => h.id !== item.id))
+    log('delete', `Devoir supprimé : ${item.title}`)
   }
 
   const isRealised = (sessionId, week) => (realised[`${sessionId}@${week}`] ? 1 : 0)
@@ -197,13 +225,13 @@ export function DataProvider({ children }) {
     clearStorage()
     setTeachers(mock.teachers); setRooms(mock.rooms); setSubjects(mock.subjects); setGroups(mock.groups); setStudents(mock.students)
     setSessions(mock.sessions); setActivities(mock.buildActivities())
-    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); week.go(week.current)
+    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); setHomework(mock.homework); setImports(mock.IMPORTS); week.go(week.current)
   }
 
   return (
     <Ctx.Provider value={{
       teachers, rooms, subjects, groups, students, periods, sessions, yearSessions, weekSessions, week, weekOrder, weekFor, ...maps, maps, conflicts, weekConflicts, activities,
-      canEdit, year, setYear, notifications, markRead, save, remove, saveSession, removeSession, plannedLevels, usage, reset, isRealised, realisedHours, canMark, setSessionRealised,
+      canEdit, year, setYear, notifications, markRead, save, remove, saveSession, removeSession, plannedLevels, usage, teachersOf, homework, canHomework, saveHomework, removeHomework, reset, isRealised, realisedHours, canMark, setSessionRealised,
     }}>
       {children}
     </Ctx.Provider>

@@ -4,7 +4,7 @@ import { useData } from '../../context/DataContext'
 import { useAuth } from '../../context/AuthContext'
 import { navFor } from './nav'
 
-const MAIN = ['/', '/emplois-du-temps', '/enseignants', '/salles']
+const MAIN = ['/', '/emplois-du-temps', '/devoirs', '/matieres']
 const item = 'relative flex h-15 w-full flex-col items-center justify-center gap-1 text-[12px] font-semibold'
 
 /** Navigation au pouce sur téléphone : quatre pages principales, le reste dans « Plus ». */

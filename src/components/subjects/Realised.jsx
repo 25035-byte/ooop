@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useData } from '../../context/DataContext'
-import { slotLabel, slotOf } from '../../utils/scheduling'
+import { groupText, slotLabel, slotOf } from '../../utils/scheduling'
 
 /** Choix 1 (le professeur a enseigné) ou 0 (il n'a pas enseigné). */
 export function RealisedToggle({ value, onChange, disabled, label }) {
@@ -34,11 +34,11 @@ export function SessionMarks({ sessions, week }) {
   return (
     <ul className="divide-y divide-line">
       {list.map((x) => {
-        const value = isRealised(x.id, week.key), name = `${G[x.groupId]?.name ?? ''} ${slotLabel(x.day, x.slot)}`
+        const value = isRealised(x.id, week.key), name = `${groupText(x, G)} ${slotLabel(x.day, x.slot)}`
         return (
           <li key={x.id} className="flex items-center gap-3">
             <Link to={`/emplois-du-temps?seance=${x.id}`} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5 hover:text-secondary">
-              <span className="font-medium">{slotLabel(x.day, x.slot)}</span><span className="text-sm text-muted">{x.type} · {G[x.groupId]?.name} · {R[x.roomId]?.name ?? 'Sans salle'}</span>
+              <span className="font-medium">{slotLabel(x.day, x.slot)}</span><span className="text-sm text-muted">{x.type} · {groupText(x, G)} · {R[x.roomId]?.name ?? 'Sans salle'}</span>
             </Link>
             {canMark(x) ? <RealisedToggle value={value} disabled={!week.markable} label={name} onChange={(v) => setSessionRealised(x.id, week.key, v)} />
               : <span role="img" aria-label={`${name} : ${value ? '1, réalisée' : '0, non réalisée'}`}><Mark value={value} large /></span>}

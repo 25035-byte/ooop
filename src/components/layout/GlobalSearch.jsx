@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarDays, DoorOpen, GraduationCap, UserRound, Users } from 'lucide-react'
+import { BookOpen, CalendarDays, ClipboardList, DoorOpen, GraduationCap, UserRound, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useData } from '../../context/DataContext'
-import { DAYS, matches } from '../../utils/scheduling'
+import { DAYS, groupText, matches } from '../../utils/scheduling'
 import { dateOf, shortDate } from '../../utils/weeks'
 import SearchBar from '../common/SearchBar'
 import { navFor } from './nav'
 
 /** Recherche globale : pages, enseignants, salles, matières, groupes et séances. */
 export default function GlobalSearch({ autoFocus, onDone, className }) {
-  const { teachers, rooms, subjects, groups, students, yearSessions: sessions, T, S, G, R } = useData()
+  const { teachers, rooms, subjects, groups, students, yearSessions: sessions, homework, T, S, G, R } = useData()
   const { user } = useAuth()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -24,14 +24,15 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
     const link = (path, name) => `${path}?q=${encodeURIComponent(name)}`
     return [
       ...pick(navFor(user.role), 3, (p) => p.label, (p) => ({ icon: p.icon, title: p.label, sub: 'Page', to: p.path })),
-      ...pick(teachers, 4, (t) => `${t.name} ${t.department}`, (t) => ({ icon: GraduationCap, title: t.name, sub: `Enseignant · ${t.department}`, to: link('/enseignants', t.name) })),
+      ...pick(teachers, 4, (t) => `${t.name} ${t.department}`, (t) => ({ icon: GraduationCap, title: t.name, sub: ['Enseignant', t.department].filter(Boolean).join(' · '), to: link('/enseignants', t.name) })),
       ...pick(students, 3, (e) => `${e.name} ${e.code}`, (e) => ({ icon: UserRound, title: e.name, sub: `Étudiant · ${G[e.groupId]?.name ?? 'sans groupe'}`, to: link('/etudiants', e.code) })),
       ...pick(groups, 3, (g) => `${g.name} ${g.level}`, (g) => ({ icon: Users, title: g.name, sub: `Groupe · ${g.level}, tronc commun`, to: link('/groupes', g.name) })),
-      ...pick(rooms, 3, (r) => `${r.name} ${r.type}`, (r) => ({ icon: DoorOpen, title: r.name, sub: `Salle · ${r.capacity} places`, to: link('/salles', r.name) })),
+      ...pick(rooms, 3, (r) => `${r.name} ${r.type}`, (r) => ({ icon: DoorOpen, title: r.name, sub: r.capacity ? `Salle · ${r.capacity} places` : `Salle · ${r.type}`, to: link('/salles', r.name) })),
       ...pick(subjects, 3, (s) => `${s.name} ${s.code}`, (s) => ({ icon: BookOpen, title: s.name, sub: `Matière · ${[s.level, s.code].filter(Boolean).join(' · ')}`, to: link('/matieres', s.code) })),
-      ...pick(sessions, 4, (s) => `${S[s.subjectId]?.name} ${T[s.teacherId]?.name} ${G[s.groupId]?.name} ${R[s.roomId]?.name}`, (s) => ({ icon: CalendarDays, title: `${S[s.subjectId]?.name} – ${G[s.groupId]?.name}`, sub: `Séance · ${DAYS[s.day]} ${s.slot}${s.week ? `, semaine du ${shortDate(dateOf(s.week))}` : ''}`, to: `/emplois-du-temps?seance=${s.id}` })),
+      ...pick(homework, 3, (h) => `${h.title} ${S[h.subjectId]?.name} devoir`, (h) => ({ icon: ClipboardList, title: h.title, sub: `Devoir · ${S[h.subjectId]?.name}, ${shortDate(dateOf(h.due))}`, to: link('/devoirs', h.title) })),
+      ...pick(sessions, 4, (s) => `${S[s.subjectId]?.name} ${T[s.teacherId]?.name} ${s.type} ${groupText(s, G)} ${R[s.roomId]?.name}`, (s) => ({ icon: CalendarDays, title: `${S[s.subjectId]?.name} – ${s.type} ${groupText(s, G)}`, sub: `Séance · ${DAYS[s.day]} ${s.slot}${s.week ? `, semaine du ${shortDate(dateOf(s.week))}` : ''}`, to: `/emplois-du-temps?seance=${s.id}` })),
     ]
-  }, [q, teachers, rooms, subjects, groups, students, sessions, T, S, G, R, user.role])
+  }, [q, teachers, rooms, subjects, groups, students, sessions, homework, T, S, G, R, user.role])
 
   useEffect(() => {
     const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }

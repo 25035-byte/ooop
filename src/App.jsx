@@ -1,13 +1,14 @@
-import { lazy } from 'react'
+import { lazy, useEffect } from 'react'
 import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { MapPinOff } from 'lucide-react'
-import { ToastProvider } from './components/common/Toast'
+import { ToastProvider, useToast } from './components/common/Toast'
 import { EmptyState } from './components/common/ui'
 import MainLayout from './components/layout/MainLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import Login, { FirstPassword } from './pages/Login'
 import { IS_PREVIEW } from './utils/env'
+import { onSyncError } from './utils/remote'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Teachers = lazy(() => import('./pages/Teachers'))
@@ -32,6 +33,8 @@ const SubjectsByRole = () => (useAuth().user.role === 'enseignant' ? <MySubjects
 /** Rien n'est affiché de l'application sans connexion. */
 function Gate({ children }) {
   const { user } = useAuth()
+  const toast = useToast()
+  useEffect(() => onSyncError((e) => toast(e.message, 'warning')), [toast])
   if (!user) return <Login />
   if (user.temporary) return <FirstPassword />
   return <DataProvider key={user.id}>{children}</DataProvider>

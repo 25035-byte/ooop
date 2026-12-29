@@ -9,7 +9,7 @@ const item = 'relative flex h-15 w-full flex-col items-center justify-center gap
 
 /** Navigation au pouce sur téléphone : quatre pages principales, le reste dans « Plus ». */
 export default function BottomNav({ onMore, pathname }) {
-  const { conflicts } = useData()
+  const { conflicts, canEdit } = useData()
   const { user } = useAuth()
   const nav = navFor(user.role)
   const all = nav.length <= 4 // tout tient dans la barre : pas de « Plus »
@@ -24,7 +24,7 @@ export default function BottomNav({ onMore, pathname }) {
               {({ isActive }) => <>
                 <span className={`relative grid h-7 w-12 place-items-center rounded-full ${isActive ? 'bg-violet-100' : ''}`}>
                   <Icon size={20} />
-                  {path === '/emplois-du-temps' && user.role !== 'enseignant' && conflicts.list.length > 0 && <span className="absolute right-2 top-0.5 size-2 rounded-full bg-warning" />}
+                  {path === '/emplois-du-temps' && canEdit && conflicts.list.length > 0 && <span className="absolute right-2 top-0.5 size-2 rounded-full bg-warning" />}
                 </span>
                 {short}
               </>}

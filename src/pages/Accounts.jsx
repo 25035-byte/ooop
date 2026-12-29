@@ -3,13 +3,14 @@ import { FormProvider, useForm } from 'react-hook-form'
 import { Check, Copy, KeyRound, Pencil, Trash2, UserCheck, UserX } from 'lucide-react'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import DataTable from '../components/common/DataTable'
-import FormField from '../components/common/FormField'
+import FormField, { asList } from '../components/common/FormField'
 import Modal from '../components/common/Modal'
 import SearchBar from '../components/common/SearchBar'
 import { useToast } from '../components/common/Toast'
 import { Badge } from '../components/common/ui'
 import { ROLES, useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
+import { LEVELS, SPECIALTIES } from '../data/mockData'
 import { useSessionState } from '../hooks/useSessionState'
 import { useActionParam } from '../hooks/useActionParam'
 import { PASSWORD_RULE, randomPassword } from '../utils/password'
@@ -17,13 +18,13 @@ import { matches } from '../utils/scheduling'
 
 function AccountForm({ account, onClose, onCreated }) {
   const { user, accounts, saveAccount, emailTaken, isLastAdmin } = useAuth()
-  const { teachers } = useData()
+  const { teachers, groups } = useData()
   const toast = useToast()
   const id = useId()
   const isNew = !account.id
   const [reset, setReset] = useState(isNew || !!account.reset)
-  const form = useForm({ defaultValues: { name: '', email: '', role: '', teacherId: '', ...account, password: isNew || account.reset ? randomPassword() : '' } })
-  const role = form.watch('role')
+  const form = useForm({ defaultValues: { name: '', email: '', role: '', teacherId: '', level: '', specialty: '', groupIds: [], ...account, password: isNew || account.reset ? randomPassword() : '' } })
+  const role = form.watch('role'), level = form.watch('level')
   const lockedRole = !isNew && (account.id === user.id || isLastAdmin(account.id))
   const free = teachers.filter((t) => t.id === account.teacherId || !accounts.some((a) => a.teacherId === t.id))
 
@@ -37,8 +38,8 @@ function AccountForm({ account, onClose, onCreated }) {
   }, [form, teachers])
 
   const submit = async (v) => {
-    const data = { ...v, id: account.id, role: lockedRole ? account.role : v.role, password: reset ? v.password : '' }
-    await saveAccount(data)
+    const data = { ...v, groupIds: asList(v.groupIds), id: account.id, role: lockedRole ? account.role : v.role, password: reset ? v.password : '' }
+    try { await saveAccount(data) } catch (e) { return toast(e.message, 'error') }
     onClose()
     if (reset) onCreated({ name: v.name, email: v.email.trim().toLowerCase(), password: v.password })
     else toast(`Compte de ${v.name} modifié`)
@@ -53,6 +54,11 @@ function AccountForm({ account, onClose, onCreated }) {
           {lockedRole ? <p className="col-span-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-700">Rôle : <strong>{ROLES[account.role].label}</strong> (non modifiable ici)</p>
             : <FormField full name="role" label="Rôle" type="select" required options={Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label }))} hint={ROLES[role]?.text} />}
           {role === 'enseignant' && <FormField full name="teacherId" label="Enseignant concerné" type="select" required options={free.map((t) => ({ value: t.id, label: `${t.name}${t.department && ' · '}${t.department}` }))} hint="Le compte affichera son emploi du temps" />}
+          {role === 'etudiant' && <>
+            <FormField half name="level" label="Niveau" type="select" required options={LEVELS} rules={{ onChange: () => form.setValue('groupIds', []) }} />
+            <FormField half name="specialty" label="Spécialité" type="select" required options={SPECIALTIES.map((s) => s.code)} />
+            <FormField full chips name="groupIds" label="Groupes" type="checkboxes" empty="Choisissez un niveau." hint="Cochez tous ses groupes : classe, TD et TP. Aucun choix : toutes les séances de sa spécialité" options={groups.filter((g) => g.level === level).sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true })).map((g) => ({ value: g.id, label: g.name }))} />
+          </>}
           <FormField name="name" label="Nom complet" required autoComplete="off" />
           <FormField name="email" label="E-mail de connexion" type="email" required autoComplete="off" rules={{ validate: (v) => !emailTaken(v, account.id) || 'Un compte utilise déjà cet e-mail' }} />
           {reset ? <div className="col-span-2">
@@ -95,6 +101,8 @@ export default function Accounts() {
   const [deleting, setDeleting] = useState(null)
   useActionParam('nouveau', () => setEditing({}))
 
+  const run = (work, done) => work.then(() => toast(done), (e) => toast(e.message, 'error'))
+  const linked = (a) => (a.role === 'etudiant' ? [a.level, a.specialty].filter(Boolean).join(' · ') : a.role === 'enseignant' ? T[a.teacherId]?.name ?? '' : '')
   const shown = accounts.filter((a) => (!role || a.role === role) && matches(`${a.name} ${a.email} ${ROLES[a.role].label}`, q))
   const fixed = (a) => a.id === user.id || isLastAdmin(a.id)
   const status = (a) => (!a.active ? ['Désactivé', 'gray'] : a.temporary ? ['Mot de passe provisoire', 'orange'] : ['Actif', 'green'])
@@ -108,17 +116,17 @@ export default function Accounts() {
         columns={[
           { key: 'name', label: 'Compte', render: (a) => <><span className="block font-medium">{a.name}{a.id === user.id && ' (vous)'}</span><span className="block text-sm text-muted">{a.email}</span></> },
           { key: 'role', label: 'Rôle', render: (a) => <Badge tone={ROLES[a.role].tone}>{ROLES[a.role].label}</Badge> },
-          { key: 'teacher', label: 'Enseignant relié', sort: (a) => T[a.teacherId]?.name ?? '', render: (a) => (a.role !== 'enseignant' ? '—' : T[a.teacherId]?.name ?? <Badge tone="red">Fiche supprimée</Badge>) },
+          { key: 'teacher', label: 'Relié à', sort: linked, render: (a) => linked(a) || (a.role !== 'enseignant' ? '—' : <Badge tone="red">Fiche supprimée</Badge>) },
           { key: 'status', label: 'Statut', sort: (a) => status(a)[0], render: (a) => { const [l, t] = status(a); return <Badge tone={t}>{l}</Badge> } },
         ]}
         actions={(a) => <>
-          {!fixed(a) && <button type="button" className="btn-icon" title={a.active ? 'Désactiver' : 'Réactiver'} aria-label={`${a.active ? 'Désactiver' : 'Réactiver'} ${a.name}`} onClick={() => { setActive(a.id, !a.active); toast(`Compte de ${a.name} ${a.active ? 'désactivé' : 'réactivé'}`) }}>{a.active ? <UserX size={16} /> : <UserCheck size={16} />}</button>}
+          {!fixed(a) && <button type="button" className="btn-icon" title={a.active ? 'Désactiver' : 'Réactiver'} aria-label={`${a.active ? 'Désactiver' : 'Réactiver'} ${a.name}`} onClick={() => run(setActive(a.id, !a.active), `Compte de ${a.name} ${a.active ? 'désactivé' : 'réactivé'}`)}>{a.active ? <UserX size={16} /> : <UserCheck size={16} />}</button>}
           <button type="button" className="btn-icon" title="Modifier" aria-label={`Modifier ${a.name}`} onClick={() => setEditing(a)}><Pencil size={16} /></button>
           {!fixed(a) && <button type="button" className="btn-icon hover:text-danger!" title="Supprimer" aria-label={`Supprimer ${a.name}`} onClick={() => setDeleting(a)}><Trash2 size={16} /></button>}
         </>} />
       {editing && <AccountForm account={editing} onClose={() => setEditing(null)} onCreated={setCreated} />}
       {created && <Credentials data={created} onClose={() => setCreated(null)} />}
-      {deleting && <ConfirmDialog title={`Supprimer le compte de ${deleting.name} ?`} message="Cette personne ne pourra plus se connecter. Sa fiche et ses séances sont conservées." onClose={() => setDeleting(null)} onConfirm={() => { removeAccount(deleting.id); toast('Compte supprimé') }} />}
+      {deleting && <ConfirmDialog title={`Supprimer le compte de ${deleting.name} ?`} message="Cette personne ne pourra plus se connecter. Sa fiche et ses séances sont conservées." onClose={() => setDeleting(null)} onConfirm={() => run(removeAccount(deleting.id), 'Compte supprimé')} />}
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import { OFFICIAL_WEEKS, buildOfficial } from './supnum'
+import { OFFICIAL_KEYS, buildOfficial } from './supnum'
 import { SPECIALTIES } from './specialties'
 
 // Listes de choix et données de départ : les emplois du temps officiels de SupNum (data/supnum).
@@ -18,11 +18,10 @@ export const periods = [
   ['P1', '08:30', '09:45'], ['P2', '09:55', '11:20'], ['P3', '11:30', '13:00'], ['P4', '15:00', '16:30'], ['P5', '17:00', '18:30'],
 ].map(([name, start, end]) => ({ id: name, name, start, end }))
 
-export const { teachers, rooms, groups, subjects, sessions } = buildOfficial()
-/** Semaines officielles déjà installées dans ce navigateur. */
-export const IMPORTS = OFFICIAL_WEEKS.map((w) => w.key)
+export const { teachers, rooms, groups, subjects, sessions, homework } = buildOfficial()
+/** Documents officiels déjà installés. */
+export const IMPORTS = OFFICIAL_KEYS
 export const students = []
-export const homework = []
 export const buildActivities = () => []
 
 export const INSTITUTION = 'Institut Supérieur du Numérique'

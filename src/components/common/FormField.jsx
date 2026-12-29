@@ -42,7 +42,7 @@ export default function FormField({ name, label, type = 'text', options = [], re
           ))}
         </div>
       ) : type === 'textarea' ? (
-        <textarea {...reg} {...a11y} {...rest} rows={2} placeholder={placeholder} className={`${cls} h-auto py-2`} />
+        <textarea rows={2} {...reg} {...a11y} {...rest} placeholder={placeholder} className={`${cls} h-auto py-2`} />
       ) : (
         <input type={type} step={type === 'number' ? 'any' : undefined} {...reg} {...a11y} {...rest} placeholder={placeholder} className={cls} />
       )}

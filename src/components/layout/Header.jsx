@@ -52,9 +52,8 @@ function Notifications() {
 const menuItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-slate-100'
 
 export default function Header({ onMenu }) {
-  const { year, setYear, reset, week } = useData()
+  const { year, setYear, reset, week, canEdit } = useData()
   const { user, logout } = useAuth()
-  const teacher = user.role === 'enseignant'
   const passwordForm = useId()
   const [password, setPassword] = useState(false)
   const { pathname } = useLocation()
@@ -74,8 +73,8 @@ export default function Header({ onMenu }) {
         <button type="button" className="btn-icon max-md:hidden lg:hidden" onClick={onMenu} aria-label="Ouvrir le menu"><Menu size={20} /></button>
         <Link to="/" aria-label="Accueil OptiPlan" className="mr-auto min-w-0 rounded-lg md:hidden"><Logo phone /></Link>
         <div className="mr-auto min-w-0 max-md:hidden"><h1 className="truncate text-[22px] font-bold leading-7 tracking-tight">{page?.label ?? 'Page introuvable'}</h1><p className="truncate text-sm text-muted">{subtitle}</p></div>
-        {!teacher && <GlobalSearch key={pathname} className="hidden w-60 xl:block" />}
-        {!teacher && <button type="button" className="btn-icon xl:hidden" onClick={() => setSearching(!searching)} aria-label={searching ? 'Fermer la recherche' : 'Rechercher'}>{searching ? <X size={18} /> : <Search size={18} />}</button>}
+        {canEdit && <GlobalSearch key={pathname} className="hidden w-60 xl:block" />}
+        {canEdit && <button type="button" className="btn-icon xl:hidden" onClick={() => setSearching(!searching)} aria-label={searching ? 'Fermer la recherche' : 'Rechercher'}>{searching ? <X size={18} /> : <Search size={18} />}</button>}
         <select aria-label="Année universitaire" value={year} onChange={(e) => { setYear(e.target.value); toast(`Année ${e.target.value} affichée`) }} className="field hidden w-34 lg:block">
           {ACADEMIC_YEARS.map((y) => <option key={y}>{y}</option>)}
         </select>
@@ -94,7 +93,7 @@ export default function Header({ onMenu }) {
             </div>
           </>}
         </Popover>
-        {page && (!teacher || pathname === '/devoirs') && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
+        {page && (canEdit || pathname === '/devoirs') && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
           <span className="grid size-7 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={17} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
         </Link>}
       </div>

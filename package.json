@@ -6,11 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "api": "node --env-file-if-exists=.env server/dev.js",
+    "db:schema": "node server/export-schema.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
     "lucide-react": "^1.96.0",
+    "mysql2": "^3.27.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.94.0",

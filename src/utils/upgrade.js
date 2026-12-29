@@ -1,5 +1,5 @@
 import { SPECIALTIES } from '../data/specialties'
-import { OFFICIAL_WEEKS, addWeek } from '../data/supnum'
+import { OFFICIAL_KEYS, installMissing } from '../data/supnum'
 
 const ALL = SPECIALTIES.map((s) => s.code)
 // Anciens intitulés de spécialité
@@ -64,11 +64,11 @@ export function withoutDemo(db, accounts = []) {
   }
 }
 
-const COLS = ['teachers', 'rooms', 'groups', 'subjects', 'sessions', 'students']
+const COLS = ['teachers', 'rooms', 'groups', 'subjects', 'sessions', 'students', 'homework']
 
 /**
- * Met à niveau les données déjà enregistrées dans ce navigateur, puis installe les semaines
- * officielles qui n'y sont pas encore. Les données fictives retirées restent dans « optiplan:sauvegarde ».
+ * Met à niveau les données déjà enregistrées dans ce navigateur, puis installe les documents
+ * officiels qui n'y sont pas encore. Les données fictives retirées restent dans « optiplan:sauvegarde ».
  */
 export function upgradeStorage() {
   try {
@@ -77,17 +77,15 @@ export function upgradeStorage() {
     let db = Object.fromEntries(COLS.map((k) => [k, read(k) ?? []]))
     if (!read('subjects')) return // premier lancement : les données de départ suffisent
     const imports = read('imports')
-    const missing = OFFICIAL_WEEKS.filter((w) => !imports?.includes(w.key))
-    if (!missing.length) return
+    if (imports && OFFICIAL_KEYS.every((k) => imports.includes(k))) return
     if (!imports) {
       write('sauvegarde', db)
       if (db.subjects.some((s) => s.level === undefined)) db = { ...db, ...splitByLevel(db) }
-      db = withoutDemo({ ...db, sessions: db.sessions.map(modernise) }, read('auth:accounts') ?? [])
+      db = { ...db, ...withoutDemo({ ...db, sessions: db.sessions.map(modernise) }, read('auth:accounts') ?? []) }
       write('activities', (read('activities') ?? []).filter((a) => !/^a\d+$/.test(a.id)))
     }
-    const { students, ...rest } = db
-    const next = { ...missing.reduce(addWeek, rest), students }
-    COLS.forEach((k) => write(k, next[k]))
-    write('imports', [...(imports ?? []), ...missing.map((w) => w.key)])
+    const next = installMissing(db, imports ?? [])
+    COLS.forEach((k) => write(k, next.db[k]))
+    write('imports', next.imports)
   } catch (e) { console.warn('Mise à niveau des données impossible', e) }
 }

@@ -7,7 +7,7 @@ import { useData } from '../../context/DataContext'
 import { DAYS, SLOTS, checkSession, groupText, isOnline, plural, slotLabel, slotOf } from '../../utils/scheduling'
 import { addDays, commonWeek, dateOf, shortDate } from '../../utils/weeks'
 import FormField, { asList } from '../common/FormField'
-import { homeworkWeek, isLate } from '../homework/homework'
+import { STATES, homeworkWeek, isLate, isUpcoming, stateOf } from '../homework/homework'
 import Modal from '../common/Modal'
 import { weekLabel } from '../common/time'
 import { Badge } from '../common/ui'
@@ -20,7 +20,7 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
   const t = T[s.teacherId], r = R[s.roomId]
   const size = s.groupIds.reduce((n, id) => n + (Number(G[id]?.students) || 0), 0), level = G[s.groupIds[0]]?.level
   // Devoirs de la matière : semaine affichée et ceux qui restent à remettre
-  const tasks = homework.filter((h) => h.subjectId === s.subjectId && (homeworkWeek(h) === week.key || h.status !== 'done'))
+  const tasks = homework.filter((h) => h.subjectId === s.subjectId && (homeworkWeek(h) === week.key || isLate(h) || isUpcoming(h)))
   const rows = [
     ['Enseignant', t?.name, t?.department], [s.groupIds.length > 1 ? 'Groupes' : 'Groupe', groupText(s, G) || null, [level, size > 0 && plural(size, 'étudiant')].filter(Boolean).join(' · ')],
     ['Salle', r?.name, r && [!isOnline(r) && r.type, r.capacity && `${r.capacity} places`, r.building].filter(Boolean).join(' · ')], ['Horaire', `${DAYS[s.day]} ${shortDate(addDays(week.monday, s.day))}`, `${s.slot} · ${slotOf(s.slot).start}–${slotOf(s.slot).end}`],
@@ -38,7 +38,7 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
         {rows.map(([k, v, sub]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-medium">{v ?? '—'}</dd>{sub && <dd className="text-sm text-muted">{sub}</dd>}</div>)}
         <div>
           <dt className="flex items-center justify-between gap-3 text-sm text-muted">Devoirs{canHomework(s.subjectId) && <Link to={`/devoirs?action=nouveau&matiere=${s.subjectId}`} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-secondary hover:underline pointer-coarse:min-h-11"><ClipboardList size={15} />Ajouter un devoir</Link>}</dt>
-          {tasks.length ? tasks.map((h) => <dd key={h.id} className="flex flex-wrap items-center gap-x-2 py-0.5"><span className="font-medium">{h.title}</span><span className="text-sm text-muted">pour le {shortDate(dateOf(h.due))}</span>{isLate(h) && <Badge tone="red">En retard</Badge>}{h.status === 'done' && <Badge tone="green">Terminé</Badge>}</dd>) : <dd>Aucun devoir</dd>}
+          {tasks.length ? tasks.map((h) => <dd key={h.id} className="flex flex-wrap items-center gap-x-2 py-0.5"><span className="font-medium">{h.title}</span><span className="text-sm text-muted">pour le {shortDate(dateOf(h.due))}</span><Badge tone={STATES[stateOf(h)].tone}>{STATES[stateOf(h)].label}</Badge></dd>) : <dd>Aucun devoir</dd>}
         </div>
         {s.note && <div className="sm:col-span-2"><dt className="text-sm text-muted">Note</dt><dd className="whitespace-pre-wrap">{s.note}</dd></div>}
       </dl>

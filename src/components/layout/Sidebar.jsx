@@ -8,7 +8,7 @@ import Logo from './Logo'
 import { navFor } from './nav'
 
 function Links({ compact, onNavigate }) {
-  const { conflicts } = useData()
+  const { conflicts, canEdit } = useData()
   const { user } = useAuth()
   const n = conflicts.list.length
   return (
@@ -20,7 +20,7 @@ function Links({ compact, onNavigate }) {
               className={({ isActive }) => `relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors ${compact ? 'justify-center' : ''} ${isActive ? 'bg-violet-100/70 text-secondary after:absolute after:-right-4 after:inset-y-0 after:w-1 after:rounded-l after:bg-secondary' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
               <Icon size={18} strokeWidth={1.9} className="shrink-0" />
               {!compact && <span className="flex-1 truncate">{label}</span>}
-              {path === '/emplois-du-temps' && n > 0 && user.role !== 'enseignant' && (compact
+              {path === '/emplois-du-temps' && n > 0 && canEdit && (compact
                 ? <span className="absolute right-2 top-2 size-2 rounded-full bg-warning" />
                 : <span title={`${n} conflits`} className="rounded bg-warning px-1.5 text-xs font-semibold leading-5 text-[#131c36]">{n}</span>)}
             </NavLink>

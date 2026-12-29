@@ -28,15 +28,15 @@ export default function Timetable() {
   return <TimetableView own={user.role === 'enseignant' ? user.teacherId : ''} />
 }
 
-/** own : identifiant de l'enseignant connecté, qui consulte seulement ses séances. */
+/** own : identifiant de l'enseignant connecté, qui consulte seulement ses séances. L'étudiant ne reçoit que les siennes. */
 function TimetableView({ own }) {
   const data = useData()
-  const readOnly = !!own
   const base = own ? { ...NO_FILTERS, teacherId: own } : NO_FILTERS
+  const readOnly = !data.canEdit, student = readOnly && !own
   const { weekSessions: sessions, yearSessions, week, weekFor, weekConflicts: conflicts, S, T, G, R, year, periods } = data
   const toast = useToast()
   const [params, setParams] = useSearchParams()
-  const [filters, setFilters] = useSessionState('planning', base, (v) => (own ? base : {
+  const [filters, setFilters] = useSessionState('planning', base, (v) => (readOnly ? base : {
     ...NO_FILTERS, ...v, groupId: G[v.groupId] ? v.groupId : '', teacherId: T[v.teacherId] ? v.teacherId : '', roomId: R[v.roomId] ? v.roomId : '', subjectId: S[v.subjectId] ? v.subjectId : '',
   }))
   const [editing, setEditing] = useState(null)
@@ -57,8 +57,8 @@ function TimetableView({ own }) {
       const s = yearSessions.find((x) => x.id === id)
       const asked = params.get('semaine')
       const at = s && (week.weeks.includes(asked) && occurs(s, asked) ? asked : weekFor(s))
-      if (at && (!own || s.teacherId === own)) { week.go(at); setFilters(own ? base : NO_FILTERS); setViewing(s) } else toast('Cette séance n’existe plus', 'warning')
-    } else if (!own && Object.values(pre).some(Boolean)) setFilters({ ...NO_FILTERS, ...Object.fromEntries(Object.entries(pre).filter(([, v]) => v)) })
+      if (at && (!own || s.teacherId === own)) { week.go(at); setFilters(readOnly ? base : NO_FILTERS); setViewing(s) } else toast('Cette séance n’existe plus', 'warning')
+    } else if (!readOnly && Object.values(pre).some(Boolean)) setFilters({ ...NO_FILTERS, ...Object.fromEntries(Object.entries(pre).filter(([, v]) => v)) })
     else return
     setParams({}, { replace: true })
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,7 +89,7 @@ function TimetableView({ own }) {
   const list = Object.values(cells)
   const count = (st) => list.filter((c) => c.status === st).length
   const shown = list.flatMap((c) => c.visible)
-  const title = [G[filters.groupId]?.name, T[filters.teacherId]?.name, R[filters.roomId]?.name, S[filters.subjectId]?.name].filter(Boolean).join(' · ') || 'Tous les groupes'
+  const title = [G[filters.groupId]?.name, T[filters.teacherId]?.name, R[filters.roomId]?.name, S[filters.subjectId]?.name].filter(Boolean).join(' · ') || (student ? 'Mon emploi du temps' : 'Tous les groupes')
 
   // Recherche sans résultat dans la sélection : on propose les autres groupes
   const elsewhere = filters.q.trim() && !shown.length ? sessions.filter((s) => matches(text(s), filters.q)).length : 0
@@ -114,11 +114,11 @@ function TimetableView({ own }) {
       {!readOnly && <ScheduleFilters value={filters} onChange={setFilters} count={shown.length} />}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h2 className="text-[17px] font-semibold">{title}<span className="ml-2 font-normal text-muted">{plural(shown.length, 'séance')}<span className="hidden print:inline"> · {weekLabel(week.monday)} · {year}</span></span></h2>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+        {!student && <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
           {[['bg-success', count('free'), 'libre'], ['bg-danger', count('busy'), 'occupé'], ['bg-warning', count('conflict'), 'en conflit', 'en conflit'], ['bg-slate-400', count('blocked'), 'non disponible']].map(([dot, n, one, many]) => <li key={one} className={`flex items-center gap-1.5 ${n ? '' : 'max-md:hidden'}`}><span className={`size-2 rounded-full ${dot}`} />{plural(n, one, many)}</li>)}
-        </ul>
+        </ul>}
         <div className={`no-print ml-auto flex gap-2 ${readOnly ? 'max-sm:w-full' : 'max-md:hidden'}`}>
-          {readOnly
+          {student ? null : readOnly
             ? <button type="button" className="btn-outline max-sm:flex-1" onClick={() => setProfile(true)}><CalendarCheck size={16} />Mes disponibilités</button>
             : <Link to="/plages" className="btn-outline"><Clock size={16} />Plages horaires</Link>}
           {!IS_PREVIEW && <button type="button" className="btn-outline max-md:hidden" onClick={() => window.print()}><Printer size={16} />Imprimer</button>}
@@ -129,12 +129,12 @@ function TimetableView({ own }) {
           <Info size={18} className="shrink-0 text-secondary" />
           <p className="min-w-0 flex-1">{filters.q.trim()
             ? <>Aucune séance pour « {filters.q.trim()} » dans cette sélection.{elsewhere > 0 && ` ${plural(elsewhere, 'séance trouvée', 'séances trouvées')} ailleurs.`}</>
-            : <>Aucune séance cette semaine pour {title}.{!readOnly && ' Touchez un créneau libre pour en ajouter une.'}</>}</p>
+            : <>Aucune séance cette semaine{student ? '' : ` pour ${title}`}.{!readOnly && ' Touchez un créneau libre pour en ajouter une.'}</>}</p>
           {elsewhere > 0 && <button type="button" className="btn-primary max-sm:w-full" onClick={() => setFilters({ ...NO_FILTERS, q: filters.q })}>Chercher partout</button>}
         </div>
       )}
       {waiting && shown.length > 0 && <p role="status" className="no-print flex items-start gap-2.5 rounded-xl bg-violet-50 px-4 py-3"><Info size={18} className="mt-0.5 shrink-0 text-secondary" />L'emploi du temps de la semaine en cours n'est pas encore enregistré. Voici le dernier disponible.</p>}
-      <HomeworkWeek subjectIds={filters.subjectId ? [filters.subjectId] : filters.groupId || filters.roomId || filters.teacherId ? shown.map((s) => s.subjectId) : null} />
+      <HomeworkWeek filters={filters} subjectIds={shown.map((s) => s.subjectId)} />
       <WeeklyGrid jumpKey={JSON.stringify([filters, week.key])} cells={cells} filter={filters.status} readOnly={readOnly} onCreate={create} onOpen={setViewing} onList={(day, slot) => setListing({ day, slot })} />
 
       {listing && (

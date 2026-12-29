@@ -1,9 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as mock from '../data/mockData'
 import { clearStorage, useLocalStorage } from '../hooks/useLocalStorage'
+import { installMissing } from '../data/supnum'
 import { useWeek } from '../hooks/useWeek'
 import { useAuth } from './AuthContext'
 import { byId, findConflicts, groupText, hoursOf, setSlots, slotKey, uid } from '../utils/scheduling'
+import { attends, canAddHomework, canEditHomework, canSeeHomework, isStaff } from '../utils/access'
+import { mode, refresh, serverData, startWith, useStore } from '../utils/remote'
 import { upgradeStorage } from '../utils/upgrade'
 import { commonWeek, mondayOf, occurs, weekKey } from '../utils/weeks'
 
@@ -22,26 +25,47 @@ const withoutTrack = (list) => list.map(({ specialty, ...g }) => { // eslint-dis
   return next && !list.some((x) => x.name === next) ? { ...g, name: next } : g
 })
 
+/** Avant la première lecture : mise à niveau, puis installation des documents officiels manquants. */
+function prepare(user) {
+  if (!mode.remote) return upgradeStorage()
+  if (!isStaff(user)) return
+  const server = serverData()
+  if (!server.fresh) {
+    const { db, imports } = installMissing(server, server.imports)
+    return startWith({ ...db, imports })
+  }
+  // Base neuve : elle reçoit les données de ce navigateur, sinon celles de SupNum
+  upgradeStorage()
+  const local = (k, initial) => { try { return JSON.parse(localStorage.getItem(`optiplan:${k}`)) ?? initial } catch { return initial } }
+  startWith({
+    ...Object.fromEntries(['teachers', 'rooms', 'subjects', 'groups', 'students', 'sessions', 'homework', 'periods'].map((k) => [k, local(k, mock[k])])),
+    homework: local('homework', mock.homework).filter((h) => !h.personal).map((h) => ({ ...h, authorId: '' })), activities: local('activities', []), realised: local('realised', {}), imports: mock.IMPORTS,
+    progress: Object.fromEntries(local('homework', []).filter((h) => h.status).map((h) => [`${h.id}@${user.id}`, h.status])),
+  })
+}
+
 export function DataProvider({ children }) {
   const { user } = useAuth()
-  const canEdit = user.role !== 'enseignant'
-  useState(upgradeStorage) // une fois, avant la première lecture
-  const [teachers, setTeachers] = useLocalStorage('teachers', mock.teachers)
-  const [rooms, setRooms] = useLocalStorage('rooms', mock.rooms)
-  const [subjects, setSubjects] = useLocalStorage('subjects', mock.subjects)
-  const [groups, setGroups] = useLocalStorage('groups', mock.groups, withoutTrack)
-  const [students, setStudents] = useLocalStorage('students', mock.students)
-  const [allSessions, setSessions] = useLocalStorage('sessions', mock.sessions)
-  const [activities, setActivities] = useLocalStorage('activities', mock.buildActivities)
+  const canEdit = isStaff(user)
+  useState(() => prepare(user)) // une fois, avant la première lecture
+  const [teachers, setTeachers] = useStore('teachers', mock.teachers)
+  const [rooms, setRooms] = useStore('rooms', mock.rooms)
+  const [subjects, setSubjects] = useStore('subjects', mock.subjects)
+  const [groups, setGroups] = useStore('groups', mock.groups, withoutTrack)
+  const [students, setStudents] = useStore('students', mock.students)
+  const [allSessions, setSessions] = useStore('sessions', mock.sessions)
+  const [activities, setActivities] = useStore('activities', mock.buildActivities)
   const [year, setYear] = useLocalStorage('year', mock.CURRENT_YEAR)
   const [readIds, setReadIds] = useLocalStorage('read', [])
-  const [periods, setPeriods] = useLocalStorage('periods', mock.periods)
-  // Devoirs : { id, subjectId, title, description, due: '2027-01-08', groupIds, status }
-  const [allHomework, setHomework] = useLocalStorage('homework', mock.homework)
-  // Semaines officielles installées (voir data/supnum et utils/upgrade)
-  const [, setImports] = useLocalStorage('imports', mock.IMPORTS)
+  const [periods, setPeriods] = useStore('periods', mock.periods)
+  // Devoirs : { id, subjectId, title, description, type, level, specialties, published, due: '2027-01-08', start, end, groupIds, personal, authorId }
+  const [allHomework, setHomework] = useStore('homework', mock.homework)
+  // Statut de chaque devoir, propre à chaque utilisateur : { "devoir@utilisateur": 'doing' }
+  const [progress, setProgress] = useStore('progress', {})
+  // Documents officiels installés (voir data/supnum et utils/upgrade)
+  const [, setImports] = useStore('imports', mock.IMPORTS)
   // Séances réalisées : { "idSéance@lundi": 1 }. Absent = 0.
-  const [realised, setRealised] = useLocalStorage('realised', {})
+  const [realised, setRealised] = useStore('realised', {})
   // Avant tout calcul ou affichage : horaires à jour pour les fonctions de planning
   useMemo(() => setSlots(periods), [periods])
 
@@ -52,7 +76,7 @@ export function DataProvider({ children }) {
   }, [setActivities])
 
   // yearSessions : toute l'année ; sessions : semaine en cours ; weekSessions : semaine choisie
-  const yearSessions = useMemo(() => allSessions.filter((s) => s.year === year), [allSessions, year])
+  const yearSessions = useMemo(() => allSessions.filter((s) => s.year === year && (user.role !== 'etudiant' || attends(user, s, subjects.find((x) => x.id === s.subjectId)))), [allSessions, subjects, user, year])
   const week = useWeek(year, yearSessions)
   const sessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.current)), [yearSessions, week.current])
   const weekSessions = useMemo(() => yearSessions.filter((s) => occurs(s, week.key)), [yearSessions, week.key])
@@ -182,21 +206,32 @@ export function DataProvider({ children }) {
   /** Enseignants d'une matière : le responsable puis ceux de ses séances de l'année. */
   const teachersOf = (subjectId) => [...new Set([maps.S[subjectId]?.teacherId, ...yearSessions.filter((s) => s.subjectId === subjectId).map((s) => s.teacherId)])].filter((id) => maps.T[id])
 
-  // Devoirs de l'année affichée (septembre à août). Un enseignant voit et gère ceux de ses matières.
-  const canHomework = (subjectId) => canEdit || (!!user.teacherId && teachersOf(subjectId).includes(user.teacherId))
-  const homework = allHomework.filter((h) => { const y = Number(h.due.slice(0, 4)) - (h.due.slice(5, 7) < '09' ? 1 : 0); return `${y}-${y + 1}` === year && canHomework(h.subjectId) })
-    .sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title, 'fr'))
-  const saveHomework = (item) => {
-    if (!canHomework(item.subjectId)) return null
-    const next = { ...item, id: item.id ?? uid('d') }
-    setHomework((l) => (item.id ? l.map((h) => (h.id === item.id ? next : h)) : [next, ...l]))
-    log(item.id ? 'update' : 'create', `Devoir ${item.id ? 'modifié' : 'ajouté'} : ${next.title} (${maps.S[next.subjectId]?.name ?? ''})`)
+  // Devoirs de l'année affichée (septembre à août) que l'utilisateur peut voir, avec son propre statut
+  const canHomework = (subjectId) => canAddHomework(user, maps.S[subjectId], allSessions)
+  const editsHomework = (h) => canEditHomework(user, h, maps.S[h.subjectId], allSessions)
+  const homework = allHomework.filter((h) => { const y = Number(h.due.slice(0, 4)) - (h.due.slice(5, 7) < '09' ? 1 : 0); return `${y}-${y + 1}` === year && maps.S[h.subjectId] && canSeeHomework(user, h, maps.S[h.subjectId], allSessions) })
+    .map((h) => ({ ...h, status: progress[`${h.id}@${user.id}`] ?? (canEdit && h.status) ?? 'todo' })).map((h) => (h.status ? h : { ...h, status: 'todo' }))
+    .sort((a, b) => a.due.localeCompare(b.due) || a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'fr'))
+  const setHomeworkStatus = (id, status) => setProgress((p) => ({ ...p, [`${id}@${user.id}`]: status }))
+  const saveHomework = ({ status, ...item }) => {
+    const old = item.id && allHomework.find((h) => h.id === item.id), subject = maps.S[item.subjectId]
+    if (!canHomework(item.subjectId) || (old && !editsHomework(old))) return null
+    const student = user.role === 'etudiant'
+    // Le niveau est celui de la matière ; les spécialités et les groupes aussi en font partie
+    const next = {
+      ...item, id: item.id ?? uid('d'), level: subject.level, specialties: student ? [user.specialty] : item.specialties.filter((s) => subject.specialties.includes(s)),
+      groupIds: student ? [] : item.groupIds.filter((g) => subject.groupIds.includes(g)), personal: old ? old.personal : student, authorId: old ? old.authorId : user.id,
+    }
+    setHomework((l) => (old ? l.map((h) => (h.id === item.id ? next : h)) : [next, ...l]))
+    if (status) setHomeworkStatus(next.id, status)
+    if (!next.personal) log(old ? 'update' : 'create', `Devoir ${old ? 'modifié' : 'ajouté'} : ${next.title} (${subject.name})`)
     return next
   }
   const removeHomework = (item) => {
-    if (!canHomework(item.subjectId)) return
+    if (!editsHomework(item)) return
     setHomework((l) => l.filter((h) => h.id !== item.id))
-    log('delete', `Devoir supprimé : ${item.title}`)
+    setProgress((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith(`${item.id}@`))))
+    if (!item.personal) log('delete', `Devoir supprimé : ${item.title}`)
   }
 
   const isRealised = (sessionId, week) => (realised[`${sessionId}@${week}`] ? 1 : 0)
@@ -214,7 +249,7 @@ export function DataProvider({ children }) {
 
   const notifications = useMemo(() => {
     const out = []
-    const mine = (c) => canEdit || c.ids.some((id) => yearSessions.find((s) => s.id === id)?.teacherId === user.teacherId)
+    const mine = (c) => canEdit || !!user.teacherId && c.ids.some((id) => yearSessions.find((s) => s.id === id)?.teacherId === user.teacherId)
     conflicts.list.filter(mine).forEach((c) => out.push({ id: `c:${c.type}:${c.ids.join('+')}:${c.day}${c.slot}`, kind: 'conflict', text: c.message, day: c.day, slot: c.slot, sessionId: c.ids[0], week: c.week }))
     if (canEdit) activities.slice(0, 6).forEach((a) => out.push({ id: a.id, kind: a.type, text: a.text, at: a.at }))
     return out.map((n) => ({ ...n, read: readIds.includes(n.id) }))
@@ -227,13 +262,22 @@ export function DataProvider({ children }) {
     clearStorage()
     setTeachers(mock.teachers); setRooms(mock.rooms); setSubjects(mock.subjects); setGroups(mock.groups); setStudents(mock.students)
     setSessions(mock.sessions); setActivities(mock.buildActivities())
-    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); setHomework(mock.homework); setImports(mock.IMPORTS); week.go(null)
+    setYear(mock.CURRENT_YEAR); setReadIds([]); setPeriods(mock.periods); setRealised({}); setHomework(mock.homework); setProgress({}); setImports(mock.IMPORTS); week.go(null)
   }
+
+  // Plusieurs personnes travaillent sur la même base : reprise des données en revenant sur la page
+  useEffect(() => {
+    if (!mode.remote) return
+    const pull = () => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) refresh().catch(() => {}) }
+    document.addEventListener('visibilitychange', pull)
+    const timer = setInterval(pull, 60000)
+    return () => { document.removeEventListener('visibilitychange', pull); clearInterval(timer) }
+  }, [])
 
   return (
     <Ctx.Provider value={{
       teachers, rooms, subjects, groups, students, periods, sessions, yearSessions, weekSessions, week, weekOrder, weekFor, ...maps, maps, conflicts, weekConflicts, activities,
-      canEdit, year, setYear, notifications, markRead, save, remove, saveSession, removeSession, plannedLevels, usage, teachersOf, homework, canHomework, saveHomework, removeHomework, reset, isRealised, realisedHours, canMark, setSessionRealised,
+      canEdit, year, setYear, notifications, markRead, save, remove, saveSession, removeSession, plannedLevels, usage, teachersOf, homework, canHomework, editsHomework, setHomeworkStatus, saveHomework, removeHomework, reset, isRealised, realisedHours, canMark, setSessionRealised,
     }}>
       {children}
     </Ctx.Provider>

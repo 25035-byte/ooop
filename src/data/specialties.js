@@ -4,4 +4,5 @@ export const SPECIALTIES = [
   { code: 'IDS', name: 'Ingénierie des données et statistiques' },
   { code: 'DWM', name: 'Développement web et mobile' },
   { code: 'RSS', name: 'Réseaux et sécurité des systèmes' },
+  { code: 'ISCA', name: 'Informatique et systèmes de communication' },
 ]

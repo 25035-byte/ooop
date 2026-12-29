@@ -1,7 +1,7 @@
-# OptiPlan – Frontend
+# OptiPlan
 
 Plateforme académique : tableau de bord, enseignants, étudiants, salles, matières, groupes, emplois du temps, devoirs et plages horaires.
-Application React sans backend : les données partent des emplois du temps officiels de SupNum et sont enregistrées dans le navigateur (LocalStorage).
+Application React avec une API Node.js et une base MySQL. Tant qu'aucune base n'est configurée, l'application fonctionne seule et enregistre dans le navigateur (LocalStorage).
 
 ## Démarrer
 
@@ -87,7 +87,21 @@ Une séance peut réunir plusieurs groupes (`groupIds`), par exemple un cours en
 
 ## Devoirs
 
-Collection `homework` : `{ id, subjectId, title, description, due, groupIds, status }`. La semaine se déduit de la date de remise. « En retard » n'est pas enregistré : c'est un devoir non terminé dont la date est passée. L'enseignant gère les devoirs de ses matières ; supprimer une matière supprime ses devoirs.
+Champs : matière, titre, description et consignes, type, niveau (celui de la matière), spécialités, groupes, date de publication, date limite, heures pour un devoir surveillé.
+
+- **Droits** (`src/utils/access.js`, partagé avec le serveur) : administrateur et scolarité gèrent tout ; l'enseignant, les devoirs de ses matières ; l'étudiant voit ceux de sa spécialité et gère seulement ses devoirs personnels, invisibles pour les autres.
+- **Statut** : À faire, En cours, Terminé, propre à chaque utilisateur (`devoir_statuts`). « En retard » est calculé. Un devoir surveillé est « Prévu » ou « Passé ».
+- **Calendrier officiel** : `src/data/supnum/devoirs-l2-s3.js`, copie du document DOC-EX-02. Une matière au même code est réutilisée, jamais recréée.
+
+## Base de données MySQL
+
+Variable `DATABASE_URL` (ou `MYSQL_*`, ou `TIDB_*`). Les tables sont créées au premier appel ; le script complet est dans `database/schema.sql`.
+
+En local : `DATABASE_URL=mysql://utilisateur:motdepasse@localhost:3306/optiplan npm run api`, puis `npm run dev`.
+
+Sur Vercel : ajouter `DATABASE_URL` dans Settings > Environment Variables, puis redéployer. La base en ligne doit accepter les connexions chiffrées (TLS). Le premier administrateur est créé à la première ouverture, et les données de son navigateur sont copiées dans la base.
+
+`server/` : `schema.js` tables, `db.js` connexion, `auth.js` comptes et sessions, `store.js` lecture, contrôles et enregistrement, `app.js` routes. `api/index.js` est la fonction Vercel. Côté interface, `src/utils/remote.js` envoie seulement les lignes modifiées.
 
 ## Séances réalisées
 

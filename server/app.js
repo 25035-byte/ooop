@@ -4,7 +4,7 @@ import { HttpError, readBody } from './http.js'
 import { applyChanges, readData } from './store.js'
 
 /**
- * API d'OptiPlan : GET health, session, data ; POST setup, login, logout, password, accounts/save|active|remove, sync.
+ * API d'OptiPlan : GET health, session, data ; POST setup, register, login, logout, password, accounts/save|active|remove, sync.
  * Sans base configurée, health répond { configured: false } et l'interface garde ses données dans le navigateur.
  */
 export async function handle(req, res) {
@@ -17,7 +17,7 @@ export async function handle(req, res) {
     if (route === 'health') return send(200, { app: 'optiplan', configured: true })
     const body = await readBody(req), get = req.method === 'GET'
     if (get && route === 'session') return send(200, await session(q, req))
-    if (!get && ['setup', 'login'].includes(route)) { await actions[route](q, body, req, res); return send(200, { ok: true }) }
+    if (!get && ['setup', 'register', 'login'].includes(route)) { await actions[route](q, body, req, res); return send(200, { ok: true }) }
     const user = await currentUser(q, req)
     if (!user) throw new HttpError(401, 'Connectez-vous pour continuer')
     if (!get && ['logout', 'password'].includes(route)) { await actions[route](q, body, req, res, user); return send(200, { ok: true }) }

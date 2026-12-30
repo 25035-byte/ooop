@@ -88,6 +88,7 @@ export const TABLES = [
     specialite VARCHAR(12) NOT NULL DEFAULT '',
     actif BOOLEAN NOT NULL DEFAULT TRUE,
     provisoire BOOLEAN NOT NULL DEFAULT FALSE,
+    en_attente BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'inscription à valider par un administrateur',
     sel CHAR(32) NOT NULL,
     empreinte CHAR(128) NOT NULL,
     echecs INT NOT NULL DEFAULT 0,

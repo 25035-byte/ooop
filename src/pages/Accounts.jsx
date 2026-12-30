@@ -28,29 +28,31 @@ function AccountForm({ account, onClose, onCreated }) {
   const lockedRole = !isNew && (account.id === user.id || isLastAdmin(account.id))
   const free = teachers.filter((t) => t.id === account.teacherId || !accounts.some((a) => a.teacherId === t.id))
 
-  // Choisir l'enseignant remplit son nom et son e-mail
+  // Nouveau compte : choisir l'enseignant remplit son nom et son e-mail
   useEffect(() => {
+    if (!isNew) return
     const sub = form.watch((v, { name }) => {
       const t = name === 'teacherId' && teachers.find((x) => x.id === v.teacherId)
       if (t) { form.setValue('name', t.name, { shouldValidate: true }); form.setValue('email', t.email, { shouldValidate: true }) }
     })
     return () => sub.unsubscribe()
-  }, [form, teachers])
+  }, [form, teachers, isNew])
 
   const submit = async (v) => {
     const data = { ...v, groupIds: asList(v.groupIds), id: account.id, role: lockedRole ? account.role : v.role, password: reset ? v.password : '' }
     try { await saveAccount(data) } catch (e) { return toast(e.message, 'error') }
     onClose()
     if (reset) onCreated({ name: v.name, email: v.email.trim().toLowerCase(), password: v.password })
-    else toast(`Compte de ${v.name} modifié`)
+    else toast(account.pending ? `Inscription de ${v.name} validée` : `Compte de ${v.name} modifié`)
   }
   return (
-    <Modal title={isNew ? 'Nouveau compte' : `Compte de ${account.name}`} onClose={onClose} dirty={form.formState.isDirty && !form.formState.isSubmitting} footer={(close) => <>
+    <Modal title={isNew ? 'Nouveau compte' : account.pending ? `Valider l'inscription de ${account.name}` : `Compte de ${account.name}`} onClose={onClose} dirty={form.formState.isDirty && !form.formState.isSubmitting} footer={(close) => <>
       <button type="button" className="btn-outline" onClick={close}>Annuler</button>
-      <button type="submit" form={id} disabled={form.formState.isSubmitting} className="btn-primary">{isNew ? 'Créer le compte' : 'Enregistrer'}</button>
+      <button type="submit" form={id} disabled={form.formState.isSubmitting} className="btn-primary">{isNew ? 'Créer le compte' : account.pending ? 'Valider le compte' : 'Enregistrer'}</button>
     </>}>
       <FormProvider {...form}>
         <form id={id} noValidate onSubmit={form.handleSubmit(submit)} className="grid grid-cols-2 gap-4">
+          {account.pending && <p className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Vérifiez que cette personne est bien celle qu'elle dit être : l'e-mail n'a pas été contrôlé.</p>}
           {lockedRole ? <p className="col-span-2 rounded-lg bg-slate-100 px-3 py-2 text-slate-700">Rôle : <strong>{ROLES[account.role].label}</strong> (non modifiable ici)</p>
             : <FormField full name="role" label="Rôle" type="select" required options={Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label }))} hint={ROLES[role]?.text} />}
           {role === 'enseignant' && <FormField full name="teacherId" label="Enseignant concerné" type="select" required options={free.map((t) => ({ value: t.id, label: `${t.name}${t.department && ' · '}${t.department}` }))} hint="Le compte affichera son emploi du temps" />}
@@ -64,7 +66,7 @@ function AccountForm({ account, onClose, onCreated }) {
           {reset ? <div className="col-span-2">
             <FormField full name="password" label="Mot de passe provisoire" required autoComplete="off" rules={PASSWORD_RULE} hint="La personne devra le changer à sa première connexion" />
             <button type="button" className="mt-1 py-1 text-sm font-medium text-secondary hover:underline" onClick={() => form.setValue('password', randomPassword(), { shouldValidate: true })}>En proposer un autre</button>
-          </div> : account.id !== user.id && <button type="button" className="btn-outline col-span-2" onClick={() => { form.setValue('password', randomPassword()); setReset(true) }}><KeyRound size={16} />Donner un nouveau mot de passe</button>}
+          </div> : account.id !== user.id && !account.pending && <button type="button" className="btn-outline col-span-2" onClick={() => { form.setValue('password', randomPassword()); setReset(true) }}><KeyRound size={16} />Donner un nouveau mot de passe</button>}
         </form>
       </FormProvider>
     </Modal>
@@ -91,7 +93,9 @@ function Credentials({ data, onClose }) {
 }
 
 export default function Accounts() {
-  const { user, accounts, setActive, removeAccount, isLastAdmin } = useAuth()
+  const { user, accounts: all, setActive, removeAccount, isLastAdmin, refreshAccounts } = useAuth()
+  const accounts = all.filter((a) => !a.pending), pending = all.filter((a) => a.pending)
+  useEffect(() => { refreshAccounts().catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const { T } = useData()
   const toast = useToast()
   const [q, setQ] = useSessionState('comptes:q', '')
@@ -107,6 +111,15 @@ export default function Accounts() {
   const fixed = (a) => a.id === user.id || isLastAdmin(a.id)
   const status = (a) => (!a.active ? ['Désactivé', 'gray'] : a.temporary ? ['Mot de passe provisoire', 'orange'] : ['Actif', 'green'])
   return (
+    <div className="space-y-4">
+    {pending.length > 0 && <section className="panel overflow-hidden" aria-labelledby="attente">
+      <h2 id="attente" className="border-b border-line px-4 py-3 text-[17px] font-semibold">{pending.length === 1 ? '1 inscription à valider' : `${pending.length} inscriptions à valider`}</h2>
+      <ul className="divide-y divide-line">{pending.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+          <div className="min-w-0 flex-1 basis-56 wrap-break-word"><p className="font-medium">{a.name}</p><p className="text-sm text-muted">{[a.email, ROLES[a.role].label, a.level, a.specialty].filter(Boolean).join(' · ')}</p></div>
+          <div className="flex gap-2"><button type="button" className="btn-outline" aria-label={`Refuser ${a.name}`} onClick={() => setDeleting(a)}>Refuser</button><button type="button" className="btn-primary" aria-label={`Valider ${a.name}`} onClick={() => setEditing(a)}><UserCheck size={16} />Valider</button></div>
+        </li>))}</ul>
+    </section>}
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <SearchBar value={q} onChange={setQ} placeholder="Rechercher un compte" className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
@@ -126,7 +139,8 @@ export default function Accounts() {
         </>} />
       {editing && <AccountForm account={editing} onClose={() => setEditing(null)} onCreated={setCreated} />}
       {created && <Credentials data={created} onClose={() => setCreated(null)} />}
-      {deleting && <ConfirmDialog title={`Supprimer le compte de ${deleting.name} ?`} message="Cette personne ne pourra plus se connecter. Sa fiche et ses séances sont conservées." onClose={() => setDeleting(null)} onConfirm={() => run(removeAccount(deleting.id), 'Compte supprimé')} />}
+      {deleting && <ConfirmDialog title={deleting.pending ? `Refuser l'inscription de ${deleting.name} ?` : `Supprimer le compte de ${deleting.name} ?`} message={deleting.pending ? 'La demande sera supprimée.' : 'Cette personne ne pourra plus se connecter. Sa fiche et ses séances sont conservées.'} {...(deleting.pending && { confirmLabel: 'Refuser' })} onClose={() => setDeleting(null)} onConfirm={() => run(removeAccount(deleting.id), deleting.pending ? 'Inscription refusée' : 'Compte supprimé')} />}
     </section>
+    </div>
   )
 }

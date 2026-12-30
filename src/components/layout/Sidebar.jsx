@@ -9,8 +9,8 @@ import { navFor } from './nav'
 
 function Links({ compact, onNavigate }) {
   const { conflicts, canEdit } = useData()
-  const { user } = useAuth()
-  const n = conflicts.list.length
+  const { user, accounts } = useAuth()
+  const n = conflicts.list.length, waiting = accounts.filter((a) => a.pending).length
   return (
     <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-4 py-4">
       <ul className="space-y-1.5">
@@ -23,6 +23,9 @@ function Links({ compact, onNavigate }) {
               {path === '/emplois-du-temps' && n > 0 && canEdit && (compact
                 ? <span className="absolute right-2 top-2 size-2 rounded-full bg-warning" />
                 : <span title={`${n} conflits`} className="rounded bg-warning px-1.5 text-xs font-semibold leading-5 text-[#131c36]">{n}</span>)}
+              {path === '/comptes' && user.role === 'admin' && waiting > 0 && (compact
+                ? <span className="absolute right-2 top-2 size-2 rounded-full bg-warning" />
+                : <span title={`${waiting} à valider`} className="rounded bg-warning px-1.5 text-xs font-semibold leading-5 text-[#131c36]">{waiting}</span>)}
             </NavLink>
           </li>
         ))}

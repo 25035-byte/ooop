@@ -22,6 +22,9 @@ export async function db() {
   }
   ready ??= (async () => {
     for (const sql of TABLES) await pool.query(sql)
+    // Base créée avant l'inscription en ligne : ajout de la colonne manquante
+    const [found] = await pool.query("SHOW COLUMNS FROM utilisateurs LIKE 'en_attente'")
+    if (!found.length) await pool.query('ALTER TABLE utilisateurs ADD COLUMN en_attente BOOLEAN NOT NULL DEFAULT FALSE').catch((e) => { if (e.code !== 'ER_DUP_FIELDNAME') throw e })
     await pool.query('INSERT INTO specialites (code, nom) VALUES ? ON DUPLICATE KEY UPDATE nom = VALUES(nom)', [SPECIALTIES.map((s) => [s.code, s.name])])
   })().catch((e) => { ready = null; throw e })
   await ready

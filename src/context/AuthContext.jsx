@@ -34,12 +34,14 @@ function RemoteAuth({ children }) {
   if (error) throw new Error(error)
   if (!state) return null
   const { user, accounts, needsSetup } = state
+  // Nouvelles inscriptions : relues par l'administrateur quand il ouvre la page Comptes
+  const refreshAccounts = async () => { const next = await api('session'); if (next.user?.id === user.id) setState((s) => ({ ...s, accounts: next.accounts })) }
   const enter = (route) => async (body) => { await api(route, body); await open(await api('session')) }
   const manage = async (action, body) => setState(await api(`accounts/${action}`, body))
   const clean = (email) => email.trim().toLowerCase()
   return (
     <Ctx.Provider value={{
-      accounts, user, needsSetup, setup: enter('setup'), login: (email, password) => enter('login')({ email, password }),
+      accounts, user, needsSetup, refreshAccounts, register: (data) => api('register', data), setup: enter('setup'), login: (email, password) => enter('login')({ email, password }),
       logout: async () => { await api('logout', {}).catch(() => {}); setState({ user: null, accounts: [], needsSetup: false }) },
       saveAccount: (data) => manage('save', data), setActive: (id, active) => manage('active', { id, active }), removeAccount: (id) => manage('remove', { id }),
       changePassword: async (current, next) => { await api('password', { current, next }); if (user.temporary) await open(await api('session')) },
@@ -70,10 +72,18 @@ function LocalAuth({ children }) {
   const login = async (email, password) => {
     const account = accounts.find((a) => a.email === clean(email))
     if (!account || !(await checkPassword(password, account))) throw new Error('E-mail ou mot de passe incorrect')
+    if (account.pending) throw new Error("Votre inscription attend la validation de l'administrateur.")
     if (!account.active) throw new Error("Ce compte est désactivé. Contactez l'administrateur.")
     setSessionId(account.id)
   }
   const logout = () => setSessionId(null)
+
+  /** Inscription : compte inactif jusqu'à la validation. Même réponse si l'e-mail est déjà pris. */
+  const register = async ({ name, email, role, level, specialty, password }) => {
+    if (!['etudiant', 'enseignant'].includes(role)) throw new Error('Choisissez Étudiant ou Enseignant')
+    const student = role === 'etudiant', secret = await hashPassword(password)
+    if (!emailTaken(email)) setAccounts((l) => [...l, { id: uid('u'), name: name.trim(), email: clean(email), role, teacherId: '', level: student ? level : '', specialty: student ? specialty : '', groupIds: [], active: false, pending: true, temporary: false, ...secret }])
+  }
 
   /** Crée ou modifie un compte ; `password` (facultatif en modification) est provisoire. */
   const saveAccount = async ({ id, name, email, role, teacherId, level, specialty, groupIds, password }) => {
@@ -83,7 +93,7 @@ function LocalAuth({ children }) {
       ...(role === 'etudiant' ? { level, specialty, groupIds: groupIds ?? [] } : { level: '', specialty: '', groupIds: [] }),
       ...(password && { ...(await hashPassword(password)), temporary: id !== user.id }),
     }
-    if (id) patch(id, data)
+    if (id) patch(id, { ...data, ...(accounts.find((a) => a.id === id)?.pending && { active: true, pending: false }) })
     else setAccounts((l) => [...l, { id: uid('u'), active: true, ...data }])
   }
   const setActive = async (id, active) => { needAdmin(); if (active || !isLastAdmin(id)) patch(id, { active }) }
@@ -95,7 +105,7 @@ function LocalAuth({ children }) {
   }
 
   return (
-    <Ctx.Provider value={{ accounts, user, needsSetup: !accounts.length, setup, login, logout, saveAccount, setActive, removeAccount, changePassword, emailTaken, isLastAdmin }}>
+    <Ctx.Provider value={{ accounts, user, needsSetup: !accounts.length, refreshAccounts: async () => {}, register, setup, login, logout, saveAccount, setActive, removeAccount, changePassword, emailTaken, isLastAdmin }}>
       {children}
     </Ctx.Provider>
   )

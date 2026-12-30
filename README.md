@@ -45,13 +45,15 @@ L'application est blanche par défaut. Le bouton lune / soleil active le mode so
 
 Au premier lancement, l'application demande de créer le compte **administrateur**. Il crée ensuite les autres dans la page « Comptes ».
 
+**Inscription** : un étudiant ou un enseignant peut demander un compte depuis l'écran de connexion. La demande reste inutilisable jusqu'à sa validation dans « Comptes ». Les rôles administrateur et scolarité ne peuvent pas être demandés.
+
 | Rôle | Droits |
 | --- | --- |
 | Administrateur | Tout, y compris les comptes |
 | Scolarité | Toutes les données et les emplois du temps |
 | Enseignant | Son emploi du temps (consultation), ses disponibilités et ses séances réalisées |
 
-Les comptes sont enregistrés dans le navigateur (mots de passe hachés, PBKDF2). C'est une version de démonstration : sans serveur, elle ne protège pas de vraies données et les comptes ne passent pas d'un appareil à l'autre. Pour la production, remplacer `context/AuthContext.jsx` par un service comme Supabase Auth.
+Sans base MySQL, les comptes et les demandes restent dans le navigateur (mots de passe hachés, PBKDF2) : utile pour une démonstration, mais cela ne protège pas de vraies données. Avec MySQL, tout est vérifié par le serveur.
 
 ## Détection des conflits
 

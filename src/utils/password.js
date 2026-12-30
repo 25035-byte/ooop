@@ -17,3 +17,5 @@ export function randomPassword(length = 10) {
   return [...crypto.getRandomValues(new Uint32Array(length))].map((n) => chars[n % chars.length]).join('')
 }
 export const PASSWORD_RULE = { minLength: { value: 8, message: 'Au moins 8 caractères' } }
+/** Inscription : lettres et chiffres obligatoires, comme sur le serveur. */
+export const strongPassword = (v) => (/\p{L}/u.test(v) && /\d/.test(v)) || 'Ajoutez des lettres et des chiffres'

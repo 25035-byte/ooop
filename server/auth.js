@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
+import { SPECIALTIES } from '../src/data/specialties.js'
 import { HttpError } from './http.js'
 
 const derive = promisify(scrypt)
@@ -17,7 +18,7 @@ const check = async (password, u) => timingSafeEqual(await derive(String(passwor
 const cookie = (req, value, age) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${/^(localhost|127\.)/.test(req.headers.host ?? '') ? '' : '; Secure'}`
 const tokenOf = (req) => (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
 
-const shape = (u, groups) => ({ id: u.id, name: u.nom, email: u.email, role: u.role, teacherId: u.enseignant_id ?? '', level: u.niveau, specialty: u.specialite, groupIds: groups.filter((g) => g.utilisateur_id === u.id).map((g) => g.groupe_id), active: !!u.actif, temporary: !!u.provisoire })
+const shape = (u, groups) => ({ id: u.id, name: u.nom, email: u.email, role: u.role, teacherId: u.enseignant_id ?? '', level: u.niveau, specialty: u.specialite, groupIds: groups.filter((g) => g.utilisateur_id === u.id).map((g) => g.groupe_id), active: !!u.actif, pending: !!u.en_attente, temporary: !!u.provisoire })
 
 export async function currentUser(q, req) {
   const token = tokenOf(req)
@@ -45,11 +46,28 @@ export async function session(q, req) {
 
 const person = ({ name, email }) => {
   const v = { nom: String(name ?? '').trim(), email: clean(email) }
-  if (!v.nom || !/^\S+@\S+\.\S+$/.test(v.email)) throw new HttpError(422, 'Nom et e-mail valides obligatoires')
+  if (!v.nom || v.nom.length > 150 || v.email.length > 190 || !/^\S+@\S+\.\S+$/.test(v.email)) throw new HttpError(422, 'Nom et e-mail valides obligatoires')
   return v
 }
 
+const MAX_PENDING = 300
+
 export const actions = {
+  /** Inscription : le compte reste inutilisable tant qu'un administrateur ne l'a pas validé. */
+  async register(q, body) {
+    const p = person(body)
+    if (!['etudiant', 'enseignant'].includes(body.role)) throw new HttpError(422, 'Choisissez Étudiant ou Enseignant')
+    const student = body.role === 'etudiant'
+    if (student && !(/^[LM][1-3]$/.test(body.level) && SPECIALTIES.some((s) => s.code === body.specialty))) throw new HttpError(422, 'Choisissez votre niveau et votre spécialité')
+    if (!/\p{L}/u.test(body.password) || !/\d/.test(body.password)) throw new HttpError(422, 'Le mot de passe doit contenir des lettres et des chiffres')
+    const h = await hash(body.password)
+    const [[n]] = await q.query('SELECT COUNT(*) AS total, SUM(en_attente) AS attente FROM utilisateurs')
+    if (!n.total) throw new HttpError(409, "L'administrateur doit d'abord créer son compte")
+    if (n.attente >= MAX_PENDING) throw new HttpError(429, 'Trop de demandes en attente. Contactez la scolarité.')
+    // E-mail déjà pris : même réponse, pour ne pas révéler qui possède un compte
+    await q.query('INSERT INTO utilisateurs (id, nom, email, role, niveau, specialite, actif, en_attente, sel, empreinte) VALUES (?, ?, ?, ?, ?, ?, FALSE, TRUE, ?, ?)',
+      [`u-${randomBytes(8).toString('hex')}`, p.nom, p.email, body.role, student ? body.level : '', student ? body.specialty : '', h.sel, h.empreinte]).catch((e) => { if (e.code !== 'ER_DUP_ENTRY') throw e })
+  },
   async setup(q, body, req, res) {
     const p = person(body), h = await hash(body.password), id = `u-${randomBytes(8).toString('hex')}`
     // Une seule instruction : deux créations simultanées ne donnent pas deux administrateurs
@@ -65,6 +83,7 @@ export const actions = {
       if (u) await q.query('UPDATE utilisateurs SET bloque_jusqua = IF(echecs >= 4, ?, 0), echecs = IF(echecs >= 4, 0, echecs + 1) WHERE id = ?', [Date.now() + 300000, u.id])
       throw new HttpError(401, 'E-mail ou mot de passe incorrect')
     }
+    if (u.en_attente) throw new HttpError(403, "Votre inscription attend la validation de l'administrateur.")
     if (!u.actif) throw new HttpError(403, "Ce compte est désactivé. Contactez l'administrateur.")
     await q.query('UPDATE utilisateurs SET echecs = 0, bloque_jusqua = 0 WHERE id = ?', [u.id])
     await open(q, req, res, u.id)
@@ -104,12 +123,14 @@ export const accountActions = {
       await q.query('UPDATE utilisateurs SET sel = ?, empreinte = ?, provisoire = ?, echecs = 0, bloque_jusqua = 0 WHERE id = ?', [h.sel, h.empreinte, id !== user.id, id])
       if (id !== user.id) await q.query('DELETE FROM connexions WHERE utilisateur_id = ?', [id])
     }
+    // Enregistrer une inscription en attente la valide
+    if (old?.en_attente) await q.query('UPDATE utilisateurs SET actif = TRUE, en_attente = FALSE WHERE id = ?', [id])
     await q.query('DELETE FROM utilisateur_groupes WHERE utilisateur_id = ?', [id])
     if (student && b.groupIds?.length) await q.query('INSERT INTO utilisateur_groupes (utilisateur_id, groupe_id) SELECT ?, id FROM groupes WHERE id IN (?)', [id, b.groupIds])
   },
   async active(q, b) {
     if (!b.active && await lastAdmin(q, b.id)) throw new HttpError(422, 'Il faut garder un administrateur')
-    await q.query('UPDATE utilisateurs SET actif = ? WHERE id = ?', [!!b.active, b.id])
+    await q.query('UPDATE utilisateurs SET actif = ? WHERE id = ? AND NOT en_attente', [!!b.active, b.id])
     if (!b.active) await q.query('DELETE FROM connexions WHERE utilisateur_id = ?', [b.id])
   },
   async remove(q, b, user) {

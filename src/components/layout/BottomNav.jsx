@@ -10,7 +10,8 @@ const item = 'relative flex h-15 w-full flex-col items-center justify-center gap
 /** Navigation au pouce sur téléphone : quatre pages principales, le reste dans « Plus ». */
 export default function BottomNav({ onMore, pathname }) {
   const { conflicts, canEdit } = useData()
-  const { user } = useAuth()
+  const { user, accounts } = useAuth()
+  const waiting = user.role === 'admin' && accounts.some((a) => a.pending)
   const nav = navFor(user.role)
   const all = nav.length <= 4 // tout tient dans la barre : pas de « Plus »
   const main = all ? nav : MAIN.map((path) => nav.find((n) => n.path === path))
@@ -31,7 +32,7 @@ export default function BottomNav({ onMore, pathname }) {
             </NavLink>
           </li>
         ))}
-        {!all && <li><button type="button" onClick={onMore} aria-label="Plus de pages" className={`${item} ${other ? 'text-secondary' : 'text-slate-600'}`}><span className={`grid h-7 w-12 place-items-center rounded-full ${other ? 'bg-violet-100' : ''}`}><Menu size={20} /></span>Plus</button></li>}
+        {!all && <li><button type="button" onClick={onMore} aria-label="Plus de pages" className={`${item} ${other ? 'text-secondary' : 'text-slate-600'}`}><span className={`relative grid h-7 w-12 place-items-center rounded-full ${other ? 'bg-violet-100' : ''}`}><Menu size={20} />{waiting && <span className="absolute right-2 top-0.5 size-2 rounded-full bg-warning" />}</span>Plus</button></li>}
       </ul>
     </nav>
   )

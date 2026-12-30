@@ -54,7 +54,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
       </aside>
 
       <dialog ref={drawer} aria-label="Menu" onClose={onMobileClose} onClick={(e) => e.target === drawer.current && onMobileClose()}
-        className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-surface p-0 backdrop:bg-black/50 lg:hidden">
+        className="m-0 h-dvh max-h-none w-72 max-md:ml-auto max-w-[85vw] bg-surface p-0 backdrop:bg-black/50 lg:hidden">
         <div className="flex h-full flex-col">
           <div className="flex h-[84px] items-center justify-between border-b border-line pl-4 pr-3">
             <Logo />

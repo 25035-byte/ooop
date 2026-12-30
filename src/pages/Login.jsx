@@ -44,7 +44,7 @@ export default function Login() {
     setError('')
     try { await (needsSetup ? setup(v) : login(v.email, v.password)) } catch (e) { setError(e.message) }
   }
-  if (pathname === '/inscription' && !needsSetup) return <Register />
+  if (pathname === '/inscription') return <Register />
   return (
     <Screen title={needsSetup ? 'Créer le compte administrateur' : 'Connexion'}
       text={needsSetup ? 'Première utilisation : ce compte pourra ensuite créer ceux des enseignants et de la scolarité.' : 'Entrez votre e-mail et votre mot de passe.'}>
@@ -58,7 +58,7 @@ export default function Login() {
           <button type="submit" disabled={busy} className="btn-primary col-span-2 h-12">{busy && <LoaderCircle size={16} className="animate-spin" />}{needsSetup ? 'Créer mon compte' : 'Se connecter'}</button>
         </form>
       </FormProvider>
-      {!needsSetup && <>
+      {needsSetup ? <p className="mt-5 border-t border-line pt-4 text-center text-slate-700">Vous êtes étudiant ou enseignant ? <Link to="/inscription" className={LINK}>Créer un compte</Link></p> : <>
         <p className="mt-4 text-center text-sm text-muted">Mot de passe oublié ? L'administrateur peut vous en donner un nouveau.</p>
         <p className="mt-5 border-t border-line pt-4 text-center text-slate-700">Vous n'avez pas de compte ? <Link to="/inscription" className={LINK}>Créer un compte</Link></p>
       </>}

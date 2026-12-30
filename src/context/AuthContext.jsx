@@ -56,6 +56,8 @@ function LocalAuth({ children }) {
   const [sessionId, setSessionId] = useLocalStorage('auth:session', null)
   const user = useMemo(() => accounts.find((a) => a.id === sessionId && a.active) ?? null, [accounts, sessionId])
 
+  // Une inscription peut précéder la création de l'administrateur
+  const hasAdmin = accounts.some((a) => a.role === 'admin')
   const patch = (id, data) => setAccounts((l) => l.map((a) => (a.id === id ? { ...a, ...data } : a)))
   const isLastAdmin = (id) => !accounts.some((a) => a.id !== id && a.role === 'admin' && a.active)
   const emailTaken = (email, id) => accounts.some((a) => a.id !== id && a.email === clean(email))
@@ -63,9 +65,10 @@ function LocalAuth({ children }) {
 
   /** Premier lancement : création du compte administrateur. */
   const setup = async ({ name, email, password }) => {
-    if (accounts.length) throw new Error('Un administrateur existe déjà')
+    if (hasAdmin) throw new Error('Un administrateur existe déjà')
+    if (emailTaken(email)) throw new Error('Cette adresse e-mail est déjà utilisée')
     const account = { id: uid('u'), name: name.trim(), email: clean(email), role: 'admin', teacherId: '', active: true, temporary: false, ...(await hashPassword(password)) }
-    setAccounts([account])
+    setAccounts((l) => [...l, account])
     setSessionId(account.id)
   }
 
@@ -106,7 +109,7 @@ function LocalAuth({ children }) {
   }
 
   return (
-    <Ctx.Provider value={{ accounts, user, needsSetup: !accounts.length, refreshAccounts: async () => {}, register, setup, login, logout, saveAccount, setActive, removeAccount, changePassword, emailTaken, isLastAdmin }}>
+    <Ctx.Provider value={{ accounts, user, needsSetup: !hasAdmin, refreshAccounts: async () => {}, register, setup, login, logout, saveAccount, setActive, removeAccount, changePassword, emailTaken, isLastAdmin }}>
       {children}
     </Ctx.Provider>
   )

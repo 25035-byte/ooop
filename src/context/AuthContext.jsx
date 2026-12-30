@@ -78,11 +78,12 @@ function LocalAuth({ children }) {
   }
   const logout = () => setSessionId(null)
 
-  /** Inscription : compte inactif jusqu'à la validation. Même réponse si l'e-mail est déjà pris. */
+  /** Inscription : compte inactif jusqu'à la validation. */
   const register = async ({ name, email, role, level, specialty, password }) => {
     if (!['etudiant', 'enseignant'].includes(role)) throw new Error('Choisissez Étudiant ou Enseignant')
+    if (emailTaken(email)) throw Object.assign(new Error('Cette adresse e-mail est déjà utilisée'), { status: 409 })
     const student = role === 'etudiant', secret = await hashPassword(password)
-    if (!emailTaken(email)) setAccounts((l) => [...l, { id: uid('u'), name: name.trim(), email: clean(email), role, teacherId: '', level: student ? level : '', specialty: student ? specialty : '', groupIds: [], active: false, pending: true, temporary: false, ...secret }])
+    setAccounts((l) => [...l, { id: uid('u'), name: name.trim(), email: clean(email), role, teacherId: '', level: student ? level : '', specialty: student ? specialty : '', groupIds: [], active: false, pending: true, temporary: false, ...secret }])
   }
 
   /** Crée ou modifie un compte ; `password` (facultatif en modification) est provisoire. */

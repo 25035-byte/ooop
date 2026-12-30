@@ -62,11 +62,10 @@ export const actions = {
     if (!/\p{L}/u.test(body.password) || !/\d/.test(body.password)) throw new HttpError(422, 'Le mot de passe doit contenir des lettres et des chiffres')
     const h = await hash(body.password)
     const [[n]] = await q.query('SELECT COUNT(*) AS total, SUM(en_attente) AS attente FROM utilisateurs')
-    if (!n.total) throw new HttpError(409, "L'administrateur doit d'abord créer son compte")
+    if (!n.total) throw new HttpError(403, "L'administrateur doit d'abord créer son compte")
     if (n.attente >= MAX_PENDING) throw new HttpError(429, 'Trop de demandes en attente. Contactez la scolarité.')
-    // E-mail déjà pris : même réponse, pour ne pas révéler qui possède un compte
     await q.query('INSERT INTO utilisateurs (id, nom, email, role, niveau, specialite, actif, en_attente, sel, empreinte) VALUES (?, ?, ?, ?, ?, ?, FALSE, TRUE, ?, ?)',
-      [`u-${randomBytes(8).toString('hex')}`, p.nom, p.email, body.role, student ? body.level : '', student ? body.specialty : '', h.sel, h.empreinte]).catch((e) => { if (e.code !== 'ER_DUP_ENTRY') throw e })
+      [`u-${randomBytes(8).toString('hex')}`, p.nom, p.email, body.role, student ? body.level : '', student ? body.specialty : '', h.sel, h.empreinte]).catch((e) => { throw e.code === 'ER_DUP_ENTRY' ? new HttpError(409, 'Cette adresse e-mail est déjà utilisée') : e })
   },
   async setup(q, body, req, res) {
     const p = person(body), h = await hash(body.password), id = `u-${randomBytes(8).toString('hex')}`

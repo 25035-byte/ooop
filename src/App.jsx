@@ -1,5 +1,5 @@
 import { lazy, useEffect } from 'react'
-import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { MapPinOff } from 'lucide-react'
 import { ToastProvider, useToast } from './components/common/Toast'
 import { EmptyState } from './components/common/ui'
@@ -44,8 +44,8 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
-        <Gate>
         <Router>
+        <Gate>
           <Routes>
             <Route element={<MainLayout />}>
               <Route index element={<Dashboard />} />
@@ -58,11 +58,12 @@ export default function App() {
               <Route path="devoirs" element={<Homework />} />
               <Route path="plages" element={<Periods />} />
               <Route path="comptes" element={<Accounts />} />
+              <Route path="inscription" element={<Navigate to="/" replace />} />
               <Route path="*" element={<EmptyState icon={MapPinOff} title="Cette page n'existe pas" action={<Link to="/" className="btn-primary">Retour au tableau de bord</Link>} />} />
             </Route>
           </Routes>
-        </Router>
         </Gate>
+        </Router>
       </ToastProvider>
     </AuthProvider>
   )

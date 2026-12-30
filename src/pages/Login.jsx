@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { FormProvider, useForm } from 'react-hook-form'
 import { Clock, LoaderCircle, LogOut } from 'lucide-react'
 import SupnumLogo from '../components/common/SupnumLogo'
@@ -30,18 +31,20 @@ function Screen({ title, text, children }) {
   )
 }
 
+const LINK = 'inline-flex items-center whitespace-nowrap font-semibold text-secondary hover:underline pointer-coarse:min-h-11'
+
 /** Connexion, ou création de l'administrateur au tout premier lancement. */
 export default function Login() {
   const { needsSetup, setup, login } = useAuth()
   const [error, setError] = useState('')
-  const [joining, setJoining] = useState(false)
+  const { pathname } = useLocation()
   const form = useForm({ defaultValues: { name: '', email: '', password: '', confirm: '' } })
   const busy = form.formState.isSubmitting
   const submit = async (v) => {
     setError('')
     try { await (needsSetup ? setup(v) : login(v.email, v.password)) } catch (e) { setError(e.message) }
   }
-  if (joining && !needsSetup) return <Register onBack={() => setJoining(false)} />
+  if (pathname === '/inscription' && !needsSetup) return <Register />
   return (
     <Screen title={needsSetup ? 'Créer le compte administrateur' : 'Connexion'}
       text={needsSetup ? 'Première utilisation : ce compte pourra ensuite créer ceux des enseignants et de la scolarité.' : 'Entrez votre e-mail et votre mot de passe.'}>
@@ -56,15 +59,15 @@ export default function Login() {
         </form>
       </FormProvider>
       {!needsSetup && <>
-        <div className="mt-5 border-t border-line pt-5"><p className="mb-2 text-center text-slate-700">Pas encore de compte ?</p><button type="button" className="btn-outline h-11 w-full" onClick={() => setJoining(true)}>Créer un compte</button></div>
         <p className="mt-4 text-center text-sm text-muted">Mot de passe oublié ? L'administrateur peut vous en donner un nouveau.</p>
+        <p className="mt-5 border-t border-line pt-4 text-center text-slate-700">Vous n'avez pas de compte ? <Link to="/inscription" className={LINK}>Créer un compte</Link></p>
       </>}
     </Screen>
   )
 }
 
 /** Inscription d'un étudiant ou d'un enseignant ; l'administrateur valide ensuite la demande. */
-function Register({ onBack }) {
+function Register() {
   const { register } = useAuth()
   const [error, setError] = useState('')
   const [sent, setSent] = useState('')
@@ -72,14 +75,16 @@ function Register({ onBack }) {
   const busy = form.formState.isSubmitting, student = form.watch('role') === 'etudiant'
   const submit = async ({ confirm: _confirm, ...v }) => {
     setError('')
-    try { await register(v); setSent(v.email.trim().toLowerCase()) } catch (e) { setError(e.message) }
+    try { await register(v); setSent(v.email.trim().toLowerCase()) } catch (e) {
+      if (e.status === 409) form.setError('email', { message: e.message }, { shouldFocus: true })
+      else setError(e.message)
+    }
   }
   if (sent) return (
     <Screen title="Demande envoyée" text="Votre compte n'est pas encore actif.">
       <p role="status" className="flex gap-3 rounded-lg bg-violet-50 px-3 py-3 text-slate-700"><Clock size={18} className="mt-0.5 shrink-0 text-secondary" /><span className="min-w-0">L'administrateur doit valider l'inscription de <strong className="break-all">{sent}</strong>. Vous pourrez ensuite vous connecter avec votre mot de passe.</span></p>
-      <p className="mt-3 text-sm text-muted">Si cet e-mail a déjà un compte, rien n'a changé : connectez-vous avec votre mot de passe habituel.</p>
       {!mode.remote && <p className="mt-3 text-sm text-muted">Cette demande est enregistrée sur cet appareil seulement. L'administrateur doit la valider ici.</p>}
-      <button type="button" className="btn-primary mt-5 h-11 w-full" onClick={onBack}>Retour à la connexion</button>
+      <Link to="/" className="btn-primary mt-5 h-11 w-full">Retour à la connexion</Link>
     </Screen>
   )
   return (
@@ -92,14 +97,14 @@ function Register({ onBack }) {
             <FormField half name="specialty" label="Spécialité" type="select" required options={SPECIALTIES.map((s) => s.code)} />
           </>}
           <FormField full name="name" label="Nom complet" required maxLength={150} autoComplete="name" />
-          <FormField full name="email" label="E-mail" type="email" required maxLength={190} autoComplete="username" />
+          <FormField full name="email" label="Adresse e-mail" type="email" required maxLength={190} autoComplete="username" />
           <PasswordField fresh name="password" label="Mot de passe" required hint="Au moins 8 caractères, avec des lettres et des chiffres" rules={{ validate: strongPassword }} />
           <PasswordField fresh name="confirm" label="Confirmer le mot de passe" required rules={{ validate: (v, f) => v === f.password || 'Les deux mots de passe sont différents' }} />
           {error && <p role="alert" className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-red-800">{error}</p>}
           <button type="submit" disabled={busy} className="btn-primary col-span-2 h-12">{busy && <LoaderCircle size={16} className="animate-spin" />}Envoyer ma demande</button>
         </form>
       </FormProvider>
-      <p className="mt-4 text-center text-slate-700">Déjà un compte ? <button type="button" className="font-semibold text-secondary hover:underline pointer-coarse:min-h-11" onClick={onBack}>Se connecter</button></p>
+      <p className="mt-4 text-center text-slate-700">Déjà un compte ? <Link to="/" className={LINK}>Se connecter</Link></p>
     </Screen>
   )
 }

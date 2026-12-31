@@ -20,7 +20,7 @@ const FEMININE = ['rooms', 'subjects', 'sessions', 'periods']
 
 // Groupes enregistrés avant le passage au tronc commun : spécialité retirée, noms d'exemple mis à jour
 const OLD_NAMES = { 'L2-DSI': 'L2-G1', 'L2-RSS': 'L2-G2', 'L2-CNM': 'L2-G3', 'L3-DSI': 'L3-G1', 'L3-RSS': 'L3-G2' }
-const withoutTrack = (list) => list.map(({ specialty, ...g }) => { // eslint-disable-line no-unused-vars
+const withoutTrack = (list) => list.map(({ specialty, ...g }) => {
   const next = OLD_NAMES[g.name]
   return next && !list.some((x) => x.name === next) ? { ...g, name: next } : g
 })

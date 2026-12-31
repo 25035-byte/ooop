@@ -23,13 +23,11 @@ export default function Subjects() {
     const sum = (f) => fmtH(rows.reduce((n, s) => n + f(hours[s.id]), 0))
     const cards = [['Prévues', rows.some((s) => hours[s.id].expected != null) ? sum((h) => h.expected ?? 0) : '—'], ['Planifiées', sum((h) => h.planned)], ['Réalisées', sum(doneHours)], ...Object.keys(hours[rows[0]?.id]?.byType ?? {}).map((t) => [t, sum((h) => h.byType[t])])]
     return rows.length > 0 && (
-      <section className="panel p-4" aria-label="Total des heures">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h2 className="font-semibold">Total des heures de la semaine <span className="font-normal text-muted">· {plural(rows.length, 'matière')}, tous groupes</span></h2>
-          <div className="max-sm:w-full"><WeekNav /></div>
-        </div>
-        <dl className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {cards.map(([label, v], i) => <div key={label} className={`rounded-xl px-3 py-2.5 ${i === 2 ? 'bg-green-50' : i < 2 ? 'bg-violet-50' : 'bg-slate-50'}`}><dt className="text-sm text-muted">{label}</dt><dd className="text-[17px] font-bold tabular-nums sm:text-xl">{v}</dd></div>)}
+      <section aria-label="Total des heures">
+        <WeekNav />
+        {/* Une seule bande de chiffres : elle défile sur téléphone au lieu de repousser la liste */}
+        <dl className="scroll-x mt-3 flex divide-x divide-line rounded-xl border border-line" tabIndex={0} aria-label={`Total des heures, ${plural(rows.length, 'matière')}, tous groupes`}>
+          {cards.map(([label, v]) => <div key={label} className="flex-1 shrink-0 px-4 py-2.5"><dt className="text-sm text-muted">{label}</dt><dd className="whitespace-nowrap text-[17px] font-bold tabular-nums">{v}</dd></div>)}
         </dl>
       </section>
     )
@@ -46,7 +44,7 @@ export default function Subjects() {
         { key: 'level', label: 'Niveau et spécialités', sort: (s) => `${s.level} ${specialtyText(s)}`, render: (s) => <span className="flex max-w-44 flex-wrap items-center gap-1">{s.level ? <Badge tone="blue">{s.level}</Badge> : <Badge tone="orange">Niveau à préciser</Badge>}{isCommon(s) ? <Badge>Tronc commun</Badge> : specialtiesOf(s).map((c) => <Badge key={c} tone="green">{c}</Badge>)}</span> },
         { key: 'teacher', label: 'Enseignant', sort: (s) => staff(s)[0] ?? '', render: (s) => staff(s).length ? <span title={staff(s).join(', ')}>{staff(s).slice(0, 2).join(', ')}{staff(s).length > 2 && <span className="whitespace-nowrap text-muted"> +{staff(s).length - 2}</span>}</span> : <Badge tone="orange">Non attribuée</Badge> },
         { key: 'groups', label: 'Groupes', sort: (s) => names(s).length, render: (s) => (names(s).length ? <div className="flex max-w-56 flex-wrap gap-1">{names(s).map((n) => <Badge key={n}>{n}</Badge>)}</div> : '—') },
-        { key: 'planned', label: 'Heures planifiées', sort: (s) => hours[s.id].planned, render: (s) => {
+        { key: 'planned', brief: true, label: 'Heures planifiées', sort: (s) => hours[s.id].planned, render: (s) => {
           const h = hours[s.id]
           return <><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-medium tabular-nums">{fmtH(h.planned)}{h.expected != null && ` / ${fmtH(h.expected)}`}</span><HoursStatus {...h} /></span><span className="mt-0.5 block text-sm text-muted">{s.weeklyHours > 0 && <>{fmtH(s.weeklyHours)} par groupe{h.planned > 0 && ' · '}</>}<TypeHours byType={h.byType} /></span></>
         } },

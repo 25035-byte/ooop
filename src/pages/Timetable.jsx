@@ -109,13 +109,13 @@ function TimetableView({ own }) {
   const slotSessions = listing && [...cells[slotKey(listing.day, listing.slot)].visible, ...cells[slotKey(listing.day, listing.slot)].hidden]
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <div className="no-print"><WeekNav /></div>
       {!readOnly && <ScheduleFilters value={filters} onChange={setFilters} count={shown.length} />}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${own ? 'max-md:order-last' : ''}`}>
         <h2 className="text-[17px] font-semibold">{title}<span className="ml-2 font-normal text-muted">{plural(shown.length, 'séance')}<span className="hidden print:inline"> · {weekLabel(week.monday)} · {year}</span></span></h2>
         {!student && <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
-          {[['bg-success', count('free'), 'libre'], ['bg-danger', count('busy'), 'occupé'], ['bg-warning', count('conflict'), 'en conflit', 'en conflit'], ['bg-slate-400', count('blocked'), 'non disponible']].map(([dot, n, one, many]) => <li key={one} className={`flex items-center gap-1.5 ${n ? '' : 'max-md:hidden'}`}><span className={`size-2 rounded-full ${dot}`} />{plural(n, one, many)}</li>)}
+          {[['bg-slate-300', count('free'), 'libre'], ['bg-secondary', count('busy'), 'occupé'], ['bg-warning', count('conflict'), 'en conflit', 'en conflit'], ['bg-slate-400', count('blocked'), 'non disponible']].map(([dot, n, one, many]) => <li key={one} className={`flex items-center gap-1.5 ${n && one === 'en conflit' ? 'font-semibold' : 'max-md:hidden'}`}><span className={`size-2 rounded-full ${dot}`} />{plural(n, one, many)}</li>)}
         </ul>}
         <div className={`no-print ml-auto flex gap-2 ${readOnly ? 'max-sm:w-full' : 'max-md:hidden'}`}>
           {student ? null : readOnly
@@ -125,7 +125,7 @@ function TimetableView({ own }) {
         </div>
       </div>
       {!shown.length && (
-        <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-violet-50 px-4 py-3">
+        <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-accent-50 px-4 py-3">
           <Info size={18} className="shrink-0 text-secondary" />
           <p className="min-w-0 flex-1">{filters.q.trim()
             ? <>Aucune séance pour « {filters.q.trim()} » dans cette sélection.{elsewhere > 0 && ` ${plural(elsewhere, 'séance trouvée', 'séances trouvées')} ailleurs.`}</>
@@ -133,21 +133,22 @@ function TimetableView({ own }) {
           {elsewhere > 0 && <button type="button" className="btn-primary max-sm:w-full" onClick={() => setFilters({ ...NO_FILTERS, q: filters.q })}>Chercher partout</button>}
         </div>
       )}
-      {waiting && shown.length > 0 && <p role="status" className="no-print flex items-start gap-2.5 rounded-xl bg-violet-50 px-4 py-3"><Info size={18} className="mt-0.5 shrink-0 text-secondary" />L'emploi du temps de la semaine en cours n'est pas encore enregistré. Voici le dernier disponible.</p>}
-      <HomeworkWeek filters={filters} subjectIds={shown.map((s) => s.subjectId)} />
+      {waiting && shown.length > 0 && <p role="status" className="no-print flex items-start gap-2.5 rounded-xl bg-accent-50 px-4 py-3"><Info size={18} className="mt-0.5 shrink-0 text-secondary" />La semaine en cours n'a pas encore d'emploi du temps. Voici le dernier disponible.</p>}
+      {/* Téléphone : la journée d'abord, les devoirs de la semaine ensuite */}
+      <div className="max-md:order-last empty:hidden"><HomeworkWeek filters={filters} subjectIds={shown.map((s) => s.subjectId)} /></div>
       <WeeklyGrid jumpKey={JSON.stringify([filters, week.key])} cells={cells} filter={filters.status} readOnly={readOnly} onCreate={create} onOpen={setViewing} onList={(day, slot) => setListing({ day, slot })} />
 
       {listing && (
         <Modal title={slotLabel(listing.day, listing.slot)} subtitle={plural(slotSessions.length, 'séance')} onClose={() => setListing(null)} footer={!readOnly && <button type="button" className="btn-primary" onClick={() => { setListing(null); create(listing.day, listing.slot) }}><Plus size={16} />Ajouter sur ce créneau</button>}>
           <ul className="-mx-2 divide-y divide-line">
-            {slotSessions.map((s) => <li key={s.id}><button type="button" onClick={() => { setListing(null); setViewing(s) }} className="flex w-full items-center gap-3 rounded px-2 py-2.5 text-left hover:bg-slate-50"><span className="min-w-0 flex-1"><span className="block font-medium">{S[s.subjectId]?.name}</span><span className="block text-sm text-muted">{s.type} · {groupText(s, G)} · {T[s.teacherId]?.name} · {R[s.roomId]?.name}</span></span><Badge tone={conflicts.bySession[s.id] ? 'orange' : 'red'}>{conflicts.bySession[s.id] ? 'Conflit' : 'Occupé'}</Badge></button></li>)}
+            {slotSessions.map((s) => <li key={s.id}><button type="button" onClick={() => { setListing(null); setViewing(s) }} className="flex w-full items-center gap-3 rounded px-2 py-2.5 text-left hover:bg-slate-50"><span className="min-w-0 flex-1"><span className="block font-medium">{S[s.subjectId]?.name}</span><span className="block text-sm text-muted">{s.type} · {groupText(s, G)} · {T[s.teacherId]?.name} · {R[s.roomId]?.name}</span></span>{conflicts.bySession[s.id] && <Badge tone="orange">Conflit</Badge>}</button></li>)}
           </ul>
         </Modal>
       )}
       {profile && <TeacherProfile id={own} onClose={() => setProfile(false)} />}
       {viewing && <SessionDetails readOnly={readOnly} session={viewing} onClose={() => setViewing(null)}
         onEdit={() => { setEditing(viewing); setViewing(null) }} onDelete={() => { setScope('week'); setDeleting(viewing); setViewing(null) }}
-        onDuplicate={() => { const { id, day, slot, week: _w, skip, origin, ...copy } = viewing; // eslint-disable-line no-unused-vars
+        onDuplicate={() => { const { id, day, slot, week: _w, skip, origin, ...copy } = viewing;
           setEditing(copy); setViewing(null) }} />}
       {editing && <SessionModal session={editing} onClose={() => setEditing(null)} onSave={save} />}
       {deleting && <ConfirmDialog title="Supprimer cette séance ?" onClose={() => setDeleting(null)} message={<><strong>{S[deleting.subjectId]?.name}</strong> ({deleting.type}, {groupText(deleting, G)}), {slotLabel(deleting.day, deleting.slot)}. Le créneau redeviendra libre.

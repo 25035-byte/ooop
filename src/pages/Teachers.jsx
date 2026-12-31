@@ -27,7 +27,7 @@ export default function Teachers() {
       columns={[
         { key: 'name', label: 'Enseignant', render: (t) => <><span className="block font-medium">{t.name}</span><span className="block text-sm text-muted">{t.email || 'E-mail non renseigné'}</span></> },
         { key: 'department', label: 'Département', render: (t) => t.department || '—' }, { key: 'grade', label: 'Grade', render: (t) => t.grade || '—' },
-        { key: 'load', label: 'Charge / sem.', sort: load, render: (t) => { const h = load(t); if (!t.maxHours) return <span className="tabular-nums">{fmt(h)} h</span>; return <div className="max-w-36"><span className={`text-sm tabular-nums ${h > t.maxHours ? 'font-medium text-danger' : ''}`}>{fmt(h)} / {fmt(t.maxHours)} h</span><Meter value={h} max={t.maxHours} over={h > t.maxHours} label={`Charge de ${t.name}`} /></div> } },
+        { key: 'load', brief: true, label: 'Charge / sem.', sort: load, render: (t) => { const h = load(t); if (!t.maxHours) return <span className="tabular-nums">{fmt(h)} h</span>; return <div className="max-w-36"><span className={`text-sm tabular-nums ${h > t.maxHours ? 'font-medium text-danger' : ''}`}>{fmt(h)} / {fmt(t.maxHours)} h</span><Meter value={h} max={t.maxHours} over={h > t.maxHours} label={`Charge de ${t.name}`} /></div> } },
         { key: 'free', label: 'Disponibilité', sort: free, render: (t) => { const n = free(t); return <Badge tone={n > 10 ? 'green' : n ? 'orange' : 'red'}>{plural(n, 'créneau libre', 'créneaux libres')}</Badge> } },
       ]}
       extraActions={(t) => <button type="button" className="btn-icon" title="Profil" aria-label={`Profil de ${t.name}`} onClick={() => setProfile(t)}><Eye size={16} /></button>}

@@ -10,7 +10,7 @@ try { choice = localStorage.getItem(KEY) } catch { /* stockage indisponible */ }
 const isDark = () => choice === 'dark'
 function apply() {
   document.documentElement.classList.toggle('dark', isDark())
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#151a2d' : '#ffffff')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#131a2d' : '#ffffff')
   listeners.forEach((l) => l())
 }
 apply()

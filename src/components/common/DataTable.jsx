@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react'
 import { EmptyState } from './ui'
 
 const PAGE = 8
 
 /**
- * Tableau triable et paginé ; devient une liste de fiches quand la place manque (téléphone, tablette).
- * columns : { key, label, render?(row), sort?(row), align? } — la première colonne sert de titre.
+ * Tableau triable et paginé ; devient une liste de fiches à déplier quand la place manque (téléphone, tablette).
+ * columns : { key, label, render?(row), sort?(row), align?, brief? } — la première colonne sert de titre,
+ * les colonnes `brief` restent visibles quand la fiche est repliée.
  */
 export default function DataTable({ columns, rows, onRowClick, actions, empty, caption, resetKey }) {
   const [sort, setSort] = useState({ key: null, dir: 1 })
   const [page, setPage] = useState(0)
+  const [open, setOpen] = useState(null) // fiche dépliée
 
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.key === sort.key)
@@ -31,6 +33,7 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
 
   if (!rows.length) return <EmptyState {...empty} />
   const [first, ...rest] = columns
+  const brief = rest.filter((c) => c.brief)
 
   return (
     <div className="@container">
@@ -52,7 +55,7 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
           </thead>
           <tbody className="divide-y divide-line">
             {view.map((r) => (
-              <tr key={r.id} className={`transition-colors hover:bg-violet-50/60 ${onRowClick ? 'cursor-pointer' : ''}`} onClick={() => onRowClick?.(r)}>
+              <tr key={r.id} className={`transition-colors hover:bg-accent-50/60 ${onRowClick ? 'cursor-pointer' : ''}`} onClick={() => onRowClick?.(r)}>
                 {columns.map((c) => <td key={c.key} className={`px-3 py-3.5 first:pl-4 ${c.align === 'right' ? 'text-right' : ''}`}>{cell(c, r)}</td>)}
                 {actions && <td className="py-1.5 pl-1 pr-3" onClick={(e) => e.stopPropagation()}><div className="flex justify-end">{actions(r)}</div></td>}
               </tr>
@@ -62,17 +65,24 @@ export default function DataTable({ columns, rows, onRowClick, actions, empty, c
       </div>
 
       <ul className="grid grid-cols-1 @min-[940px]:hidden @min-[620px]:grid-cols-2">
-        {view.map((r) => (
-          <li key={r.id} className="min-w-0 border-b border-line px-4 py-4 last:border-b-0 @min-[620px]:odd:not-last:border-r">
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1 break-words [&>span+span]:truncate" onClick={() => onRowClick?.(r)}>{cell(first, r)}</div>
-              {actions && <div className="-mb-2 -mr-3 -mt-2 flex">{actions(r)}</div>}
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              {rest.map((c) => <div key={c.key} className="min-w-0"><dt className="mb-0.5 text-xs text-muted">{c.label}</dt><dd>{cell(c, r)}</dd></div>)}
-            </dl>
-          </li>
-        ))}
+        {view.map((r) => {
+          const on = open === r.id
+          return (
+            <li key={r.id} className="min-w-0 border-b border-line last:border-b-0 @min-[620px]:odd:not-last:border-r">
+              <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : r.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-50">
+                <span className="min-w-0 flex-1 wrap-break-word [&>span+span]:truncate">{cell(first, r)}</span>
+                {brief.length > 0 && <span className="flex max-w-[48%] shrink-0 flex-col items-end gap-1 text-right text-sm text-slate-700">{brief.map((c) => <span key={c.key}>{cell(c, r)}</span>)}</span>}
+                <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform ${on ? 'rotate-180' : ''}`} />
+              </button>
+              {on && <div className="page-in px-4 pb-4">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3">
+                  {rest.filter((c) => !c.brief).map((c) => <div key={c.key} className="min-w-0 wrap-break-word"><dt className="mb-0.5 text-sm text-muted">{c.label}</dt><dd>{cell(c, r)}</dd></div>)}
+                </dl>
+                {actions && <div className="row-actions mt-4 flex flex-wrap gap-2">{actions(r)}</div>}
+              </div>}
+            </li>
+          )
+        })}
       </ul>
 
       <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-sm text-muted">

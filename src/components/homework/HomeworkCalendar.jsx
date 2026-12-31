@@ -29,7 +29,7 @@ export default function HomeworkCalendar({ list, month, day, onMonth, onDay }) {
           const here = list.filter((h) => h.due === key), out = !key.startsWith(month), on = key === day
           return (
             <button key={key} type="button" aria-pressed={on} aria-label={`${longDate(key)}, ${here.length ? plural(here.length, 'devoir') : 'aucun devoir'}`} onClick={() => onDay(key)}
-              className={`flex min-h-14 min-w-0 flex-col items-stretch gap-1 p-1 text-left sm:min-h-28 sm:p-1.5 ${on ? 'relative bg-violet-50 outline-2 -outline-offset-2 outline-secondary' : out ? 'bg-slate-50' : 'bg-surface hover:bg-slate-50'}`}>
+              className={`flex min-h-14 min-w-0 flex-col items-stretch gap-1 p-1 text-left sm:min-h-28 sm:p-1.5 ${on ? 'relative bg-accent-50 outline-2 -outline-offset-2 outline-secondary' : out ? 'bg-slate-50' : 'bg-surface hover:bg-slate-50'}`}>
               <span className={`grid size-7 place-items-center rounded-full text-sm font-semibold tabular-nums max-sm:mx-auto ${key === now ? 'bg-brand text-white' : out ? 'text-slate-500' : ''}`}>{Number(key.slice(8))}</span>
               {here.length > 0 && <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">{here.slice(0, 4).map((h) => <span key={h.id} className={`size-1.5 rounded-full ${STATES[stateOf(h)].dot}`} />)}</span>}
               {here.slice(0, here.length > 3 ? 2 : 3).map((h) => <span key={h.id} className="hidden min-w-0 items-center gap-1.5 text-[13px] leading-5 sm:flex"><span className={`size-2 shrink-0 rounded-full ${STATES[stateOf(h)].dot}`} /><span className="truncate"><span className="font-semibold">{S[h.subjectId].code}</span> {h.title}</span></span>)}

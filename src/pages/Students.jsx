@@ -11,7 +11,7 @@ export default function Students() {
       collection="students" one="étudiant" unique="code"
       searchText={(s) => `${s.name} ${s.code} ${s.email} ${G[s.groupId]?.name ?? ''}`}
       filters={[
-        { key: 'group', label: 'Groupe', options, test: (s, v) => s.groupId === v },
+        { key: 'group', brief: true, label: 'Groupe', options, test: (s, v) => s.groupId === v },
         { key: 'level', label: 'Niveau', options: LEVELS, test: (s, v) => G[s.groupId]?.level === v },
       ]}
       blank={{ code: '', name: '', email: '', groupId: '' }}

@@ -71,7 +71,7 @@ export default function ResourcePage({ collection, one, feminine, columns, field
           <div className="flex flex-wrap items-center gap-2.5">
             <SearchBar value={q} onChange={search} placeholder="Rechercher…" label={`Rechercher un${e} ${one}`} className="min-w-0 flex-1 sm:max-w-80" />
             {filters.length > 0 && <FilterButton active={active} onClick={() => setShowFilters(true)} className="sm:hidden" />}
-            {filters.map((f) => <select key={f.key} aria-label={f.label} value={values[f.key] ?? ''} onChange={(ev) => setValues({ ...values, [f.key]: ev.target.value })} className={`field w-auto! max-w-56 max-sm:hidden ${values[f.key] ? 'border-secondary bg-violet-50 font-medium' : ''}`}>{options(f)}</select>)}
+            {filters.map((f) => <select key={f.key} aria-label={f.label} value={values[f.key] ?? ''} onChange={(ev) => setValues({ ...values, [f.key]: ev.target.value })} className={`field w-auto! max-w-56 max-sm:hidden ${values[f.key] ? 'border-secondary bg-accent-50 font-medium' : ''}`}>{options(f)}</select>)}
           </div>
           <FilterChips onReset={clear} items={filters.filter((f) => values[f.key]).map((f) => ({ key: f.key, label: optionLabel(f), remove: () => setValues({ ...values, [f.key]: '' }) }))} />
         </div>

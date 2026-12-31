@@ -26,7 +26,7 @@ React, Vite, Tailwind CSS 4, React Router DOM, Lucide React, Recharts, React Hoo
 src/
   components/
     layout/        Sidebar, BottomNav (téléphone), Header, MainLayout, recherche globale, nav.js (menu)
-    dashboard/     StatCard
+    dashboard/     Statistics (graphiques, chargés à la demande)
     timetable/     WeeklyGrid, ScheduleCell, SessionModal, ScheduleFilters
     homework/      devoirs : formulaire, dates et statuts
     common/        DataTable, Modal, SearchBar, ConfirmDialog, Toast, ResourcePage (CRUD), charts…
@@ -39,11 +39,15 @@ src/
 
 ## Affichage
 
-L'application est blanche par défaut. Le bouton lune / soleil active le mode sombre. Les couleurs sont des variables dans `src/index.css` (`@theme` et `.dark`).
+Conçu d'abord pour le téléphone (320 px et plus). Le design system est décrit en tête de `src/index.css` : bleu et vert du logo SupNum, noms sémantiques (`brand`, `accent-*`, `success`, `warning`, `danger`) et couleurs des types de séance (`type-CM`, `type-TD`, `type-TP`). Le mode sombre change seulement ces variables.
+
+- Téléphone : barre du bas, bouton + à portée du pouce, fenêtres et filtres en feuille du bas (`Modal`), listes en fiches à déplier (`DataTable`, colonnes `brief` visibles repliées), emploi du temps jour par jour.
+- Accueil : `Home` pour l'étudiant et l'enseignant (prochaine séance, journée, devoirs, séances à noter), `Dashboard` pour la gestion.
+- Accès : `/` connexion, `/inscription`, `/configuration` (premier administrateur, fermée ensuite).
 
 ## Comptes et rôles
 
-Au premier lancement, l'application demande de créer le compte **administrateur**. Il crée ensuite les autres dans la page « Comptes ».
+Au premier lancement, la page `/configuration` permet de créer le compte **administrateur**. Il crée ensuite les autres dans la page « Comptes ».
 
 **Inscription** : un étudiant ou un enseignant peut demander un compte depuis l'écran de connexion. La demande reste inutilisable jusqu'à sa validation dans « Comptes ». Les rôles administrateur et scolarité ne peuvent pas être demandés.
 

@@ -10,7 +10,7 @@ import FormField, { asList } from '../common/FormField'
 import { STATES, homeworkWeek, isLate, isUpcoming, stateOf } from '../homework/homework'
 import Modal from '../common/Modal'
 import { weekLabel } from '../common/time'
-import { Badge } from '../common/ui'
+import { Badge, TypeTag } from '../common/ui'
 import { specialtyText } from '../subjects/fields'
 import ScopeChoice from './ScopeChoice'
 
@@ -32,15 +32,15 @@ export function SessionDetails({ session: s, onClose, onEdit, onDelete, onDuplic
       <button type="button" className="btn-outline" onClick={onDuplicate}><Copy size={16} />Dupliquer</button>
       <button type="button" className="btn-primary" onClick={onEdit}><Pencil size={16} />Modifier</button>
     </>}>
-      <div className="mb-4 flex gap-2"><Badge tone={issues.length ? 'orange' : 'red'}>{issues.length ? 'Conflit' : 'Occupé'}</Badge><Badge tone="blue">{s.type}</Badge></div>
+      <div className="mb-4 flex gap-2"><TypeTag type={s.type} />{issues.length > 0 && <Badge tone="orange">Conflit</Badge>}</div>
       {issues.length > 0 && <ul className="mb-4 space-y-1.5 rounded-md bg-amber-50 p-3 text-amber-950">{issues.map((c, i) => <li key={i} className="flex gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-700" />{c.message}</li>)}</ul>}
-      <dl className="grid gap-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
         {rows.map(([k, v, sub]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-medium">{v ?? '—'}</dd>{sub && <dd className="text-sm text-muted">{sub}</dd>}</div>)}
-        <div>
+        <div className="col-span-2 border-t border-line pt-3">
           <dt className="flex items-center justify-between gap-3 text-sm text-muted">Devoirs{canHomework(s.subjectId) && <Link to={`/devoirs?action=nouveau&matiere=${s.subjectId}`} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-secondary hover:underline pointer-coarse:min-h-11"><ClipboardList size={15} />Ajouter un devoir</Link>}</dt>
           {tasks.length ? tasks.map((h) => <dd key={h.id} className="flex flex-wrap items-center gap-x-2 py-0.5"><span className="font-medium">{h.title}</span><span className="text-sm text-muted">pour le {shortDate(dateOf(h.due))}</span><Badge tone={STATES[stateOf(h)].tone}>{STATES[stateOf(h)].label}</Badge></dd>) : <dd>Aucun devoir</dd>}
         </div>
-        {s.note && <div className="sm:col-span-2"><dt className="text-sm text-muted">Note</dt><dd className="whitespace-pre-wrap">{s.note}</dd></div>}
+        {s.note && <div className="col-span-2"><dt className="text-sm text-muted">Note</dt><dd className="whitespace-pre-wrap">{s.note}</dd></div>}
       </dl>
     </Modal>
   )
@@ -102,7 +102,7 @@ export default function SessionModal({ session, onClose, onSave }) {
             <FormField name="roomId" label="Salle" type="select" required options={rooms.map((r) => ({ value: r.id, label: `${r.name}${r.capacity ? ` (${r.capacity} places)` : ''}${placed && !freeIds.has(r.id) ? ' – non adaptée ou occupée' : ''}` }))} />
             {placed && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
               <span className="text-muted">{freeRooms.length ? 'Salles adaptées et libres :' : 'Aucune salle adaptée n’est libre sur ce créneau.'}</span>
-              {freeRooms.slice(0, 4).map((r) => <button key={r.id} type="button" aria-pressed={v.roomId === r.id} onClick={() => form.setValue('roomId', r.id, { shouldValidate: true })} className={`rounded border px-2 py-0.5 font-medium pointer-coarse:py-2 ${v.roomId === r.id ? 'border-secondary bg-violet-50 text-violet-800' : 'border-green-300 bg-green-50 text-green-800 hover:bg-green-100'}`}>{r.name}</button>)}
+              {freeRooms.slice(0, 4).map((r) => <button key={r.id} type="button" aria-pressed={v.roomId === r.id} onClick={() => form.setValue('roomId', r.id, { shouldValidate: true })} className={`rounded-lg border px-2.5 py-0.5 font-medium pointer-coarse:min-h-11 ${v.roomId === r.id ? 'border-secondary bg-accent-50 text-accent-800' : 'border-green-300 bg-green-50 text-green-800 hover:bg-green-100'}`}>{r.name}</button>)}
             </div>}
           </div>
           <div className="col-span-2"><ScopeChoice label="Appliquer à" value={v.scope} onChange={(s) => form.setValue('scope', s, { shouldDirty: true })} /></div>

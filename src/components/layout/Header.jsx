@@ -16,7 +16,7 @@ import { timeAgo, weekLabel } from '../common/time'
 import { useToast } from '../common/Toast'
 import GlobalSearch from './GlobalSearch'
 import Logo from './Logo'
-import { NAV, WEEK_PAGES } from './nav'
+import { WEEK_PAGES, navFor } from './nav'
 import Popover from './Popover'
 
 function Notifications() {
@@ -29,13 +29,13 @@ function Notifications() {
       {(close) => <>
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <h2 className="font-semibold">Notifications</h2>
-          <button type="button" disabled={!unread.length} onClick={() => markRead(unread.map((n) => n.id))} className="py-1 text-sm font-medium text-secondary hover:underline disabled:text-slate-500 disabled:no-underline">Tout marquer comme lu</button>
+          <button type="button" disabled={!unread.length} onClick={() => markRead(unread.map((n) => n.id))} className="min-h-11 text-sm font-medium text-secondary hover:underline disabled:text-slate-500 disabled:no-underline">Tout marquer comme lu</button>
         </div>
         <ul className="max-h-96 divide-y divide-line overflow-y-auto">
           {!notifications.length && <li className="px-4 py-8 text-center text-muted">Aucune notification</li>}
           {notifications.map((n) => (
             <li key={n.id}>
-              <button type="button" className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 ${n.read ? '' : 'bg-violet-50/50'}`}
+              <button type="button" className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-slate-50 ${n.read ? '' : 'bg-accent-50/50'}`}
                 onClick={() => { markRead([n.id]); if (n.sessionId) { navigate(`/emplois-du-temps?seance=${n.sessionId}&semaine=${n.week}`); close() } }}>
                 <ActivityIcon type={n.kind} />
                 <span className="min-w-0 flex-1"><span className={`block ${n.read ? 'text-slate-600' : 'font-medium'}`}>{n.text}</span><span className="text-sm text-muted">{n.at ? timeAgo(n.at) : slotLabel(n.day, n.slot)}</span></span>
@@ -49,7 +49,7 @@ function Notifications() {
   )
 }
 
-const menuItem = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-slate-100'
+const menuItem = 'flex w-full items-center gap-3 rounded-lg px-3 min-h-11 text-left hover:bg-slate-100'
 
 export default function Header({ onMenu }) {
   const { year, setYear, reset, week, canEdit } = useData()
@@ -62,7 +62,7 @@ export default function Header({ onMenu }) {
   const [searching, setSearching] = useState(false)
   const [confirm, setConfirm] = useState(false)
   useEffect(() => setSearching(false), [pathname])
-  const page = NAV.find((n) => n.path === pathname)
+  const page = navFor(user.role).find((n) => n.path === pathname)
   // Ces pages ont leur propre choix de semaine
   const subtitle = WEEK_PAGES.includes(pathname) ? `Année ${year}` : [weekLabel(dateOf(week.current)), year].join(' · ')
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -71,8 +71,8 @@ export default function Header({ onMenu }) {
     <header className="no-print sticky top-0 z-30 border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
       <div className="flex h-16 items-center gap-1.5 sm:h-[84px] px-3 sm:gap-2 sm:px-6">
         <button type="button" className="btn-icon max-md:hidden lg:hidden" onClick={onMenu} aria-label="Ouvrir le menu"><Menu size={20} /></button>
-        <Link to="/" aria-label="Accueil OptiPlan" className="mr-auto min-w-0 rounded-lg md:hidden"><Logo phone /></Link>
-        <div className="mr-auto min-w-0 max-md:hidden"><h1 className="truncate text-[22px] font-bold leading-7 tracking-tight">{page?.label ?? 'Page introuvable'}</h1><p className="truncate text-sm text-muted">{subtitle}</p></div>
+        <Link to="/" aria-label="Accueil OptiPlan" className="shrink-0 rounded-lg md:hidden"><Logo phone /></Link>
+        <div className="mr-auto min-w-0 pl-1 md:pl-0"><h1 className="truncate text-[19px] font-bold leading-6 tracking-tight md:text-[22px] md:leading-7"><span className="max-md:hidden">{page?.label ?? 'Page introuvable'}</span><span className="md:hidden">{page?.short ?? 'Introuvable'}</span></h1><p className="truncate text-sm leading-5 text-muted"><span className="max-md:hidden">{subtitle}</span><span className="md:hidden">{year}</span></p></div>
         {canEdit && <GlobalSearch key={pathname} className="hidden w-60 xl:block" />}
         {canEdit && <button type="button" className="btn-icon xl:hidden" onClick={() => setSearching(!searching)} aria-label={searching ? 'Fermer la recherche' : 'Rechercher'}>{searching ? <X size={18} /> : <Search size={18} />}</button>}
         <select aria-label="Année universitaire" value={year} onChange={(e) => { setYear(e.target.value); toast(`Année ${e.target.value} affichée`) }} className="field hidden w-34 lg:block">
@@ -80,7 +80,7 @@ export default function Header({ onMenu }) {
         </select>
         <ThemeToggle className="max-sm:hidden" />
         <Notifications />
-        <Popover label="Profil utilisateur" className="w-72" triggerClass="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
+        <Popover label={`${initials}, Profil utilisateur`} className="w-72" triggerClass="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1.5 hover:bg-slate-100"
           trigger={<><span className="grid size-7 place-items-center rounded-full bg-brand text-[12px] font-semibold text-white">{initials}</span><ChevronDown size={14} className="hidden text-slate-500 sm:block" /></>}>
           {(close) => <>
             <div className="border-b border-line px-4 py-3"><p className="font-semibold">{user.name}</p><p className="text-sm text-muted">{ROLES[user.role].label}</p><p className="truncate text-sm text-muted">{user.email}</p></div>
@@ -93,8 +93,8 @@ export default function Header({ onMenu }) {
             </div>
           </>}
         </Popover>
-        {page && (canEdit || pathname === '/devoirs') && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90 sm:inline-flex sm:h-10 sm:w-auto sm:pointer-coarse:h-11 sm:items-center sm:gap-2 sm:rounded-lg sm:bg-brand sm:px-4 sm:font-semibold sm:whitespace-nowrap sm:text-white sm:hover:bg-primary">
-          <span className="grid size-7 place-items-center rounded-full bg-brand text-white sm:size-auto sm:bg-transparent"><Plus size={17} strokeWidth={2.4} /></span><span className="hidden sm:inline">{page.action.label}</span>
+        {page?.action && (canEdit || pathname === '/devoirs') && <Link to={page.action.to} aria-label={page.action.label} title={page.action.label} className="btn-primary max-md:hidden">
+          <Plus size={17} />{page.action.label}
         </Link>}
       </div>
       {searching && <div className="border-t border-line p-3 xl:hidden"><GlobalSearch autoFocus onDone={() => setSearching(false)} /></div>}

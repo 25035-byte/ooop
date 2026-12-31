@@ -32,7 +32,7 @@ export default function Periods() {
       ]}
       columns={[
         { key: 'name', label: 'Code', render: (p) => <Badge tone="blue">{p.name}</Badge> },
-        { key: 'range', label: 'Plage horaire', sort: (p) => p.start, render: (p) => <span className="font-medium tabular-nums">{p.start}–{p.end}</span> },
+        { key: 'range', brief: true, label: 'Plage horaire', sort: (p) => p.start, render: (p) => <span className="font-medium tabular-nums">{p.start}–{p.end}</span> },
         { key: 'duration', label: 'Durée', sort: (p) => minutes(p.end) - minutes(p.start), render: duration },
         { key: 'moment', label: 'Moment', sort: (p) => p.start, render: moment },
         { key: 'count', label: 'Séances cette année', sort: count, render: (p) => fmt(count(p)) },

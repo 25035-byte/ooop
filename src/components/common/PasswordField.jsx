@@ -9,7 +9,7 @@ export default function PasswordField({ fresh, rules, ...rest }) {
   return (
     <div className="relative col-span-2">
       <FormField full type={show ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} rules={{ ...(fresh && PASSWORD_RULE), ...rules }} {...rest} />
-      <button type="button" className="absolute right-0 top-0 flex items-center gap-1 text-sm font-medium text-secondary hover:underline pointer-coarse:-top-3 pointer-coarse:min-h-11" onClick={() => setShow(!show)}>
+      <button type="button" className="absolute right-0 top-0 flex items-center gap-1 text-sm font-medium text-secondary hover:underline pointer-coarse:-top-2 pointer-coarse:py-2" onClick={() => setShow(!show)}>
         {show ? <EyeOff size={14} /> : <Eye size={14} />}{show ? 'Masquer' : 'Afficher'}
       </button>
     </div>

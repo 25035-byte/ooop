@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BarChart3, Table2 } from 'lucide-react'
 
-export const C = { blue: 'var(--chart-blue)', green: 'var(--chart-green)', red: 'var(--chart-red)', orange: 'var(--chart-orange)', grid: 'var(--color-line)', text: 'var(--color-muted)' }
+export const C = { blue: 'var(--chart-violet)', green: 'var(--chart-green)', red: 'var(--chart-red)', orange: 'var(--chart-orange)', grid: 'var(--color-line)', text: 'var(--color-muted)' }
 export const axis = { tick: { fill: C.text, fontSize: 13 }, axisLine: false, tickLine: false }
 
 export function ChartTip({ active, payload, label, unit = '' }) {
@@ -28,7 +28,7 @@ export default function ChartCard({ title, subtitle, table, children, className 
         <button type="button" className="btn-icon -mr-2 -mt-2" onClick={() => setAsTable(!asTable)} title={asTable ? 'Voir le graphique' : 'Voir les données'} aria-label={`${title} : ${asTable ? 'voir le graphique' : 'voir les données'}`}>{asTable ? <BarChart3 size={16} /> : <Table2 size={16} />}</button>
       </div>
       {asTable ? (
-        <div tabIndex={0} role="group" aria-label={title} className="max-h-72 overflow-auto">
+        <div className="max-h-72 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-slate-50 text-slate-600"><tr>{table.head.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-3 py-1.5 ${j ? 'text-right' : ''}`}>{c}</td>)}</tr>)}</tbody>

@@ -21,7 +21,7 @@ export default function WeekNav() {
         </select>
         <button type="button" className="btn-icon shrink-0" aria-label="Semaine suivante" title="Semaine suivante" disabled={!week.canNext} onClick={week.next}><ChevronRight size={18} /></button>
       </div>
-      {week.key !== week.current && <button type="button" className="btn px-3! text-secondary hover:bg-accent-100 max-sm:w-full" onClick={() => week.go(week.current)}>{week.current === week.today ? 'Revenir à cette semaine' : `Aller à : ${weekLabel(dateOf(week.current)).split(' · ')[0]}`}</button>}
+      {week.key !== week.current && <button type="button" className="btn px-3! text-secondary hover:bg-violet-100 max-sm:w-full" onClick={() => week.go(week.current)}>{week.current === week.today ? 'Revenir à cette semaine' : `Aller à : ${weekLabel(dateOf(week.current)).split(' · ')[0]}`}</button>}
     </div>
   )
 }

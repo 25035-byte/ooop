@@ -1,25 +1,20 @@
-import { useEffect, useRef } from 'react'
 import { Inbox } from 'lucide-react'
 
 const TONES = {
   green: 'bg-green-50 text-green-800 ring-green-200',
-  cyan: 'bg-(--tp-soft) text-(--tp) ring-(--tp-line)',
   red: 'bg-red-50 text-red-800 ring-red-200',
   orange: 'bg-amber-50 text-amber-900 ring-amber-300',
-  blue: 'bg-accent-50 text-accent-800 ring-accent-200',
+  blue: 'bg-violet-50 text-violet-800 ring-violet-200',
   gray: 'bg-slate-100 text-slate-700 ring-slate-200',
 }
 export function Badge({ tone = 'gray', children }) {
   return <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset whitespace-nowrap ${TONES[tone]}`}>{children}</span>
 }
 
-/** Étiquette CM, TD ou TP, avec la couleur du type. */
-export const TypeTag = ({ type }) => <span className={`chip-type type-${type} bg-(--t-soft) text-(--t) ring-1 ring-inset ring-(--t-line)`}>{type}</span>
-
 export function EmptyState({ icon: Icon = Inbox, title, text, action }) {
   return (
-    <div className="flex flex-col items-center px-6 py-10 text-center sm:py-14">
-      <span className="grid size-12 place-items-center rounded-xl bg-accent-100 text-secondary"><Icon size={26} strokeWidth={1.7} /></span>
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-violet-100 text-secondary"><Icon size={26} strokeWidth={1.7} /></span>
       <p className="mt-4 text-[17px] font-semibold">{title}</p>
       {text && <p className="mt-1 max-w-sm text-muted">{text}</p>}
       {action && <div className="mt-5">{action}</div>}
@@ -39,17 +34,11 @@ export function PageSkeleton() {
 }
 
 export function Segmented({ value, onChange, options, label }) {
-  // Le choix actif reste visible quand la liste défile sur un petit écran
-  const box = useRef(null)
-  useEffect(() => {
-    const b = box.current, on = b.querySelector('[aria-pressed=true]')
-    if (on && b.scrollWidth > b.clientWidth) b.scrollTo({ left: on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2 })
-  }, [value])
   return (
-    <div role="group" aria-label={label} className="relative inline-flex max-w-full rounded-lg max-sm:w-full border border-slate-300 bg-surface p-0.5 scroll-x" ref={box}>
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-slate-300 bg-surface p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-          className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap justify-center rounded-md px-2 pointer-coarse:min-w-11 transition-colors max-sm:grow sm:px-3 text-sm font-medium pointer-coarse:h-11 ${value === o.value ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+          className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 transition-colors text-sm font-medium pointer-coarse:h-11 ${value === o.value ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
           {o.dot && <span className={`size-2 rounded-full ${o.dot}`} />}{o.label}
         </button>
       ))}

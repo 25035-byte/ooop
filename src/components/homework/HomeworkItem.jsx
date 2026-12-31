@@ -8,7 +8,7 @@ import { Badge } from '../common/ui'
 import { specialtyText } from '../subjects/fields'
 import { HOMEWORK_STATUS, STATES, dueText, hours, isExam, isNear, stateOf } from './homework'
 
-const SELECT = { todo: '', doing: 'border-accent-300! bg-accent-50! text-accent-800!', done: 'border-green-300! bg-green-50! text-green-800!' }
+const SELECT = { todo: '', doing: 'border-violet-300! bg-violet-50! text-violet-800!', done: 'border-green-300! bg-green-50! text-green-800!' }
 
 /** Une ligne de la liste : le devoir, son statut personnel et ses actions. */
 export default function HomeworkItem({ h, onEdit, onDelete }) {

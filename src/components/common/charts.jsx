@@ -46,7 +46,7 @@ export function TeacherLoadChart({ data, ...rest }) {
   const top = rows[0]?.value || 1 // sans maximum renseigné : comparaison avec le plus chargé
   return (
     <ChartCard title="Charge horaire des enseignants" subtitle="Heures planifiées dans la semaine" table={{ head: ['Enseignant', 'Planifié', 'Maximum'], rows: rows.map((r) => [r.name, `${fmt(r.value)} h`, r.max ? `${fmt(r.max)} h` : '—']) }} {...rest}>
-      <ul tabIndex={0} aria-label="Charge par enseignant" className="max-h-80 space-y-3 overflow-y-auto">
+      <ul className="max-h-80 space-y-3 overflow-y-auto">
         {rows.map((r) => (
           <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
             <span>{r.name}</span>
@@ -77,7 +77,7 @@ export function ConflictChart({ conflicts, ...rest }) {
 }
 
 
-const TYPE_COLORS = [C.blue, C.green, C.red] // CM, TD, TP : mêmes couleurs que dans l'emploi du temps
+const TYPE_COLORS = [C.blue, C.green, C.red]
 export function SessionTypeChart({ sessions, ...rest }) {
   const rows = SESSION_TYPES.map((name, i) => ({ name, value: sessions.filter((s) => s.type === name).length, fill: TYPE_COLORS[i] }))
   return (

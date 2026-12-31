@@ -1,9 +1,9 @@
-import { BookOpen, Building2, CalendarDays, ClipboardList, Clock, GraduationCap, House, LayoutDashboard, ShieldCheck, UserCheck, Users } from 'lucide-react'
+import { BookOpen, Building2, CalendarDays, ClipboardList, Clock, GraduationCap, LayoutDashboard, ShieldCheck, UserCheck, Users } from 'lucide-react'
 
 const newSession = { label: 'Nouvelle séance', to: '/emplois-du-temps?action=nouveau' }
 const add = (path, label) => ({ label, to: `${path}?action=nouveau` })
 
-// short : nom dans la barre du bas et dans l'en-tête du téléphone
+// short : titre affiché dans l'en-tête sur téléphone
 export const NAV = [
   { path: '/', label: 'Tableau de bord', short: 'Accueil', icon: LayoutDashboard, action: newSession },
   { path: '/emplois-du-temps', label: 'Emploi du temps', short: 'Planning', icon: CalendarDays, action: newSession },
@@ -17,12 +17,8 @@ export const NAV = [
   { path: '/comptes', label: 'Comptes', short: 'Comptes', icon: ShieldCheck, action: add('/comptes', 'Nouveau compte'), roles: ['admin'] },
 ]
 
-// L'enseignant et l'étudiant ont leur propre page d'accueil, centrée sur leur journée
-const HOME = { ...NAV[0], label: 'Accueil', icon: House, action: undefined }
-const PAGES = { enseignant: ['/emplois-du-temps', '/devoirs', '/matieres'], etudiant: ['/emplois-du-temps', '/devoirs'] }
-
-/** Pages visibles selon le rôle. */
-export const navFor = (role) => (PAGES[role] ? [HOME, ...NAV.filter((n) => PAGES[role].includes(n.path))] : NAV.filter((n) => !n.roles || n.roles.includes(role)))
+/** Pages visibles selon le rôle. L'enseignant voit son emploi du temps, ses devoirs et ses matières ; l'étudiant, les deux premiers. */
+export const navFor = (role) => NAV.filter((n) => (role === 'enseignant' ? WEEK_PAGES.includes(n.path) : role === 'etudiant' ? WEEK_PAGES.slice(0, 2).includes(n.path) : !n.roles || n.roles.includes(role)))
 
 /** Pages où l'on choisit la semaine affichée. */
 export const WEEK_PAGES = ['/emplois-du-temps', '/devoirs', '/matieres']

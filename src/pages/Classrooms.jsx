@@ -30,7 +30,7 @@ export default function Classrooms() {
         ]}
         columns={[
           { key: 'name', label: 'Salle', render: (r) => <><span className="block font-medium">{r.name}</span><span className="block text-sm text-muted">{r.building}</span></> },
-          { key: 'type', label: 'Type', brief: true }, { key: 'capacity', label: 'Capacité', render: (r) => (r.capacity ? plural(r.capacity, 'place') : '—') },
+          { key: 'type', label: 'Type' }, { key: 'capacity', label: 'Capacité', render: (r) => (r.capacity ? plural(r.capacity, 'place') : '—') },
           { key: 'equipment', label: 'Équipements', sort: (r) => r.equipment.length, render: (r) => (r.equipment.length ? <div className="flex max-w-md flex-wrap gap-1">{r.equipment.map((e) => <Badge key={e}>{e}</Badge>)}</div> : '—') },
           { key: 'occ', label: 'Occupation', sort: (r) => occ[r.id] ?? -1, render: (r) => occ[r.id] == null ? '—' : <div className="max-w-28"><span className="text-sm">{occ[r.id]} %</span><Meter value={occ[r.id]} max={100} label={`Occupation de ${r.name}`} /></div> },
           { key: 'status', label: 'Statut', render: (r) => <Badge tone={r.status === 'Disponible' ? 'green' : 'orange'}>{r.status}</Badge> },

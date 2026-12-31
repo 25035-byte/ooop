@@ -58,7 +58,7 @@ export default function GlobalSearch({ autoFocus, onDone, className }) {
           {!results.length && <li className="px-3 py-6 text-center text-muted">Aucun résultat pour « {q} »</li>}
           {results.map((r, i) => (
             <li key={r.to + i} id={`gr-${i}`} role="option" aria-selected={i === active} onClick={() => go(r)} onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-3 rounded px-3 py-2 ${i === active ? 'bg-accent-50' : ''}`}>
+              className={`flex cursor-pointer items-center gap-3 rounded px-3 py-2 ${i === active ? 'bg-violet-50' : ''}`}>
               <r.icon size={16} className="shrink-0 text-slate-500" />
               <span className="min-w-0"><span className="block truncate font-medium">{r.title}</span><span className="block truncate text-sm text-muted">{r.sub}</span></span>
             </li>

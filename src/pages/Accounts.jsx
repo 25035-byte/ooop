@@ -122,13 +122,13 @@ export default function Accounts() {
     </section>}
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-        <SearchBar value={q} onChange={setQ} placeholder="Rechercher un compte" className="min-w-0 flex-1 basis-48 sm:w-72 sm:flex-none" />
-        <select aria-label="Rôle" value={role} onChange={(e) => setRole(e.target.value)} className="field flex-1 basis-40 sm:w-44! sm:flex-none"><option value="">Tous les rôles</option>{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select>
+        <SearchBar value={q} onChange={setQ} placeholder="Rechercher un compte" className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+        <select aria-label="Rôle" value={role} onChange={(e) => setRole(e.target.value)} className="field w-36! sm:w-44!"><option value="">Tous les rôles</option>{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select>
       </div>
       <DataTable caption="Comptes" resetKey={`${q}|${role}`} rows={shown} onRowClick={setEditing} empty={{ title: 'Aucun compte trouvé', text: 'Modifiez la recherche ou le rôle.' }}
         columns={[
           { key: 'name', label: 'Compte', render: (a) => <><span className="block font-medium">{a.name}{a.id === user.id && ' (vous)'}</span><span className="block text-sm text-muted">{a.email}</span></> },
-          { key: 'role', brief: true, label: 'Rôle', render: (a) => <Badge tone={ROLES[a.role].tone}>{ROLES[a.role].label}</Badge> },
+          { key: 'role', label: 'Rôle', render: (a) => <Badge tone={ROLES[a.role].tone}>{ROLES[a.role].label}</Badge> },
           { key: 'teacher', label: 'Relié à', sort: linked, render: (a) => linked(a) || (a.role !== 'enseignant' ? '—' : <Badge tone="red">Fiche supprimée</Badge>) },
           { key: 'status', label: 'Statut', sort: (a) => status(a)[0], render: (a) => { const [l, t] = status(a); return <Badge tone={t}>{l}</Badge> } },
         ]}

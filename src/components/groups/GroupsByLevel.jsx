@@ -22,7 +22,7 @@ function SubjectList({ title, empty, items, all, onAdd }) {
     <section aria-label={title}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
-        <button type="button" className="btn -mr-2 px-2! text-secondary hover:bg-accent-100" aria-label={`Matière : ajouter, ${title.toLowerCase()}, ${all[0]?.level}`} onClick={onAdd}><Plus size={16} />Matière</button>
+        <button type="button" className="btn -mr-2 px-2! text-secondary hover:bg-violet-100" aria-label={`Ajouter : ${title.toLowerCase()}, ${all[0]?.level}`} onClick={onAdd}><Plus size={16} />Matière</button>
       </div>
       {!items.length && <p className="text-sm text-muted">{empty}</p>}
       {parts.map((track) => {
@@ -32,7 +32,7 @@ function SubjectList({ title, empty, items, all, onAdd }) {
             {!common && <h4 className="mb-1 text-sm text-muted">{track}</h4>}
             <ul className="flex flex-wrap gap-2">
               {list.map(({ s, in: groups }) => (
-                <li key={s.id}><Link to={`/matieres?q=${encodeURIComponent(s.code)}`} className={`inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-lg px-2.5 py-1 text-sm pointer-coarse:min-h-11 ${common ? 'bg-accent-50 hover:bg-accent-100' : 'bg-green-50 hover:bg-green-100'}`}>
+                <li key={s.id}><Link to={`/matieres?q=${encodeURIComponent(s.code)}`} className={`inline-flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-lg px-2.5 py-1 text-sm pointer-coarse:min-h-11 ${common ? 'bg-violet-50 hover:bg-violet-100' : 'bg-green-50 hover:bg-green-100'}`}>
                   <span className="font-medium">{s.name}</span>{groups.length > 0 && groups.length < all.length && <span className="text-muted">({groups.map((g) => g.name.replace(`${g.level}-`, '')).join(', ')})</span>}
                 </Link></li>
               ))}
@@ -59,7 +59,7 @@ export default function GroupsByLevel({ rows, groups, subjects, actions, edit, c
             <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line bg-slate-50 px-4 py-2.5">
               <h2 className="text-[17px] font-bold">{level} <span className="font-semibold text-secondary">– Tronc commun</span></h2>
               <p className="text-sm text-muted">{plural(shown.length, 'groupe')}{shown.some((g) => g.students > 0) && ` · ${plural(shown.reduce((n, g) => n + Number(g.students), 0), 'étudiant')}`}</p>
-              <button type="button" className="btn -mr-2 ml-auto px-2! text-secondary hover:bg-accent-100" aria-label={`Groupe : ajouter en ${level}`} onClick={() => create({ level, name: nextName(level, groups) })}><Plus size={16} />Groupe</button>
+              <button type="button" className="btn -mr-2 ml-auto px-2! text-secondary hover:bg-violet-100" aria-label={`Ajouter un groupe en ${level}`} onClick={() => create({ level, name: nextName(level, groups) })}><Plus size={16} />Groupe</button>
             </header>
             <ul className="divide-y divide-line px-4">
               {shown.map((g) => (

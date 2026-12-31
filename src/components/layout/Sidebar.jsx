@@ -12,12 +12,12 @@ function Links({ compact, onNavigate }) {
   const { user, accounts } = useAuth()
   const n = conflicts.list.length, waiting = accounts.filter((a) => a.pending).length
   return (
-    <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-3 py-4">
-      <ul className="space-y-1">
+    <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-4 py-4">
+      <ul className="space-y-1.5">
         {navFor(user.role).map(({ path, label, icon: Icon }) => (
           <li key={path} className="relative">
             <NavLink to={path} end={path === '/'} onClick={onNavigate} title={compact ? label : undefined} aria-label={compact ? label : undefined}
-              className={({ isActive }) => `relative flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors ${compact ? 'justify-center' : ''} ${isActive ? 'bg-brand text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
+              className={({ isActive }) => `relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors ${compact ? 'justify-center' : ''} ${isActive ? 'bg-violet-100/70 text-secondary after:absolute after:-right-4 after:inset-y-0 after:w-1 after:rounded-l after:bg-secondary' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}`}>
               <Icon size={18} strokeWidth={1.9} className="shrink-0" />
               {!compact && <span className="flex-1 truncate">{label}</span>}
               {path === '/emplois-du-temps' && n > 0 && canEdit && (compact
@@ -61,7 +61,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
         <div className="flex h-full flex-col">
           <div className="flex h-[84px] items-center justify-between border-b border-line pl-4 pr-3">
             <Logo />
-            <button type="button" onClick={onMobileClose} aria-label="Fermer le menu" className="grid size-11 shrink-0 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><X size={20} /></button>
+            <button type="button" onClick={onMobileClose} aria-label="Fermer le menu" className="grid size-11 place-items-center rounded-md text-slate-600 hover:bg-slate-100"><X size={20} /></button>
           </div>
           <Links onNavigate={onMobileClose} />
           <label className="border-t border-line p-4 text-sm text-slate-600">

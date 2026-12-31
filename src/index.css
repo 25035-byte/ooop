@@ -2,30 +2,28 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Design system d'OptiPlan. Bleu et vert viennent du logo SupNum.
- *   bleu (brand, accent-*) : actions, liens, sélection, cours magistraux
- *   vert (success, green-*) : libre, terminé, en cours
- *   orange (warning, amber-*) : conflit, échéance proche ; rouge (danger, red-*) : erreur, retard, suppression
- * Les composants n'utilisent que ces noms : le mode sombre change seulement les variables.
- */
 @theme {
   --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
-  --color-brand: #26389a;      /* fonds portant du texte blanc */
-  --color-primary: #1b2a78;    /* brand au survol */
-  --color-secondary: #2b40ae;  /* liens, icônes et bordures actives */
-  --color-accent-50: #f1f4fd; --color-accent-100: #e2e8fa; --color-accent-200: #c5d0f3; --color-accent-300: #98a9e4; --color-accent-700: #2b40ae; --color-accent-800: #22338a;
-  --color-canvas: #ffffff; --color-surface: #ffffff; --color-line: #e3e7ef; --color-ink: #121a35; --color-muted: #56647c;
-  --color-success: #1d9440; --color-danger: #cf222e; --color-warning: #e08a00; --color-alert: #cf222e;
+  --color-primary: #3b2799;
+  --color-secondary: #4f35c8;
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-line: #e6e9f2;
+  --color-ink: #131c36;
+  --color-muted: #5b6b82;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+  --color-warning: #f59e0b;
+  /* Fonds portant du texte blanc */
+  --color-brand: #4f35c8;
+  --color-alert: #dc2626;
   /* Échelle de texte : rien sous 13px */
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-base: 0.9375rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
 }
 
-/* Types de séance : repris par les cartes, les étiquettes et les graphiques */
-:root {
-  --cm: #26389a; --cm-soft: #f1f4fd; --cm-line: #c5d0f3; --td: #157a34; --td-soft: #effaf2; --td-line: #b5e2c2; --tp: #0b6b80; --tp-soft: #ecf8fb; --tp-line: #aadce7;
-  --chart-blue: #3a50b8; --chart-green: #2aa648; --chart-red: #1391ab; --chart-orange: #e08a00;
-}
+:root { --chart-violet: #4f35c8; --chart-green: #149b6c; --chart-red: #be2f4d; --chart-orange: #eb6834; }
 
 /* Téléphone : texte plus grand */
 @media (max-width: 767px) {
@@ -34,17 +32,17 @@
 
 /* Mode sombre : seules les variables changent, les composants restent identiques */
 .dark {
-  --color-brand: #3f55c4; --color-primary: #4c63d6; --color-secondary: #a9b9ff;
-  --color-accent-50: #1a2347; --color-accent-100: #222e5c; --color-accent-200: #35468a; --color-accent-300: #5468bd; --color-accent-700: #a9b9ff; --color-accent-800: #c6d1ff;
-  --color-canvas: #0c1120; --color-surface: #131a2d; --color-line: #273049; --color-ink: #ecf0fa; --color-muted: #a4b0ca;
-  --color-success: #3fcf6c; --color-danger: #ff8f94; --color-warning: #fbb03b;
-  --color-slate-50: #19213a; --color-slate-100: #212a45; --color-slate-200: #2d3858; --color-slate-300: #45517a; --color-slate-400: #7d8aad;
-  --color-slate-500: #98a5c5; --color-slate-600: #b6c1db; --color-slate-700: #ccd5e9; --color-slate-900: #ecf0fa;
-  --color-green-50: #11281b; --color-green-100: #163824; --color-green-200: #205433; --color-green-300: #2e7347; --color-green-600: #43b86c; --color-green-700: #6fdc94; --color-green-800: #93e8b0; --color-green-900: #b9f3cc;
-  --color-red-50: #321a22; --color-red-100: #43202a; --color-red-200: #6d2f3b; --color-red-400: #d95767; --color-red-700: #b91c28; --color-red-800: #ffb8bd;
+  --color-primary: #7a66ee; --color-secondary: #b0a4ff; --color-brand: #6248dc;
+  --color-canvas: #0e1220; --color-surface: #151a2d; --color-line: #28304a; --color-ink: #eceffa; --color-muted: #a3aec9;
+  --color-success: #34d17c; --color-danger: #ff8a92; --color-warning: #fbb03b;
+  --color-slate-50: #1b2137; --color-slate-100: #222943; --color-slate-200: #2e3757; --color-slate-300: #414c70; --color-slate-400: #7d89ab;
+  --color-slate-500: #98a4c3; --color-slate-600: #b6c0da; --color-slate-700: #ccd4e8; --color-slate-900: #eceffa;
+  --color-violet-50: #221f42; --color-violet-100: #2d2857; --color-violet-200: #443a86; --color-violet-300: #6d5fc7; --color-violet-700: #b7acff; --color-violet-800: #cbc3ff;
+  --color-green-50: #12281f; --color-green-100: #17382a; --color-green-200: #21543c; --color-green-300: #2f7352; --color-green-600: #43b87a; --color-green-700: #6fdc9f; --color-green-800: #93e8b7; --color-green-900: #b9f3d0;
+  --color-red-50: #321a24; --color-red-100: #43202d; --color-red-200: #6d2f40; --color-red-400: #d95767; --color-red-700: #b91c1c; --color-red-800: #ffb8be;
   --color-amber-50: #30250f; --color-amber-100: #413213; --color-amber-300: #7b5a17; --color-amber-400: #b98519; --color-amber-600: #f2b03f; --color-amber-700: #fbc35a; --color-amber-900: #ffdc9c; --color-amber-950: #ffe8bb;
-  --cm: #b4c1ff; --cm-soft: #1a2347; --cm-line: #35468a; --td: #86e3a3; --td-soft: #11281b; --td-line: #205433; --tp: #7fd8ea; --tp-soft: #0f2831; --tp-line: #1d5060;
-  --chart-blue: #7d90f0; --chart-green: #45c667; --chart-red: #3fb9d2; --chart-orange: #f0a63a;
+  --color-sky-50: #14283b; --color-sky-700: #7cc8f5; --color-rose-50: #35192a; --color-rose-700: #ff9fb3; --color-emerald-100: #15382c; --color-emerald-700: #6ee0ab;
+  --chart-violet: #8b78f5; --chart-green: #2fb885; --chart-red: #e2607b; --chart-orange: #f08a5b;
 }
 
 @layer base {
@@ -58,19 +56,15 @@
 }
 
 @layer components {
-  .type-CM { --t: var(--cm); --t-soft: var(--cm-soft); --t-line: var(--cm-line); }
-  .type-TD { --t: var(--td); --t-soft: var(--td-soft); --t-line: var(--td-line); }
-  .type-TP { --t: var(--tp); --t-soft: var(--tp-soft); --t-line: var(--tp-line); }
-  .panel { @apply bg-surface border border-line rounded-xl; }
+  .panel { @apply bg-surface border border-line rounded-2xl shadow-[0_4px_16px_rgb(19_28_54/0.04)]; }
   .btn, .btn-primary, .btn-outline, .btn-danger { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-base font-semibold whitespace-nowrap transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
   .btn-primary { @apply bg-brand text-white hover:bg-primary; }
   .btn-outline { @apply bg-surface border border-slate-300 text-slate-700 hover:bg-slate-50; }
   .btn-danger { @apply bg-alert text-white hover:bg-red-700; }
   .btn-icon { @apply inline-flex items-center justify-center size-10 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-ink transition active:scale-95 disabled:pointer-events-none disabled:opacity-40; }
-  .field { @apply w-full h-10 rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink placeholder:text-slate-500 transition-colors focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-accent-200 disabled:bg-slate-50; }
+  .field { @apply w-full h-10 rounded-lg border border-slate-300 bg-surface px-3 text-base text-ink placeholder:text-slate-500 transition-colors focus:border-secondary focus:outline-2 focus:outline-offset-0 focus:outline-violet-200 disabled:bg-slate-50; }
   select.field { @apply pr-8 appearance-none bg-no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-position: right .6rem center; }
   .field-error { @apply border-danger focus:border-danger focus:outline-red-200; }
-  .chip-type { @apply shrink-0 rounded px-1.5 py-0.5 text-xs font-bold; }
   .label { @apply block text-sm font-semibold text-slate-700 mb-1.5; }
 }
 
@@ -80,20 +74,6 @@
   .btn-icon { min-width: 44px; }
   .field { min-height: 48px; font-size: 16px; }
 }
-@media (max-width: 767px) { .field { font-size: 16px; } }
-
-/* Clavier ouvert sur téléphone : la barre du bas ne remonte pas au-dessus des touches */
-@media (pointer: coarse) and (max-width: 767px) {
-  body:has(:is(input:not([type='checkbox'], [type='radio'], [type='date'], [type='time']), textarea):focus) .bottom-bar { display: none; }
-}
-
-/* Actions d'une fiche dépliée : l'icône reçoit son nom */
-.row-actions .btn-icon { width: auto; padding-inline: 12px; gap: 8px; border: 1px solid var(--color-slate-300); color: var(--color-slate-700); font-weight: 600; }
-.row-actions .btn-icon::after { content: attr(title); }
-
-/* Défilement horizontal volontaire : bords estompés, sans barre */
-.scroll-x { overflow-x: auto; scrollbar-width: none; }
-.scroll-x::-webkit-scrollbar { display: none; }
 
 /* Animations légères */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
@@ -105,7 +85,7 @@
 .toast-in, .menu-in { animation: pop 0.18s ease-out backwards; }
 dialog[open] { animation: pop 0.2s ease-out backwards; }
 dialog[open]::backdrop { animation: fade 0.2s ease-out backwards; }
-@media (min-width: 640px) { dialog.side[open] { animation: slide 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; } }
+dialog.side[open] { animation: slide 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @media (max-width: 639px) { dialog.sheet[open] { animation: sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; } }
 
 @media (prefers-reduced-motion: reduce) {

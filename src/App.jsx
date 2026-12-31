@@ -7,12 +7,10 @@ import MainLayout from './components/layout/MainLayout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import Login, { FirstPassword } from './pages/Login'
-import { isStaff } from './utils/access'
 import { IS_PREVIEW } from './utils/env'
 import { onSyncError } from './utils/remote'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Home = lazy(() => import('./pages/Home'))
 const Teachers = lazy(() => import('./pages/Teachers'))
 const Students = lazy(() => import('./pages/Students'))
 const Classrooms = lazy(() => import('./pages/Classrooms'))
@@ -32,9 +30,6 @@ if (!IS_PREVIEW && location.hash.startsWith('#/')) history.replaceState(null, ''
 /** L'enseignant note ses séances ; les autres gèrent les matières. */
 const SubjectsByRole = () => (useAuth().user.role === 'enseignant' ? <MySubjects /> : <Subjects />)
 
-/** Accueil : la journée pour l'étudiant et l'enseignant, le pilotage pour la gestion. */
-const HomeByRole = () => (isStaff(useAuth().user) ? <Dashboard /> : <Home />)
-
 /** Rien n'est affiché de l'application sans connexion. */
 function Gate({ children }) {
   const { user } = useAuth()
@@ -53,7 +48,7 @@ export default function App() {
         <Gate>
           <Routes>
             <Route element={<MainLayout />}>
-              <Route index element={<HomeByRole />} />
+              <Route index element={<Dashboard />} />
               <Route path="enseignants" element={<Teachers />} />
               <Route path="etudiants" element={<Students />} />
               <Route path="salles" element={<Classrooms />} />
@@ -63,7 +58,7 @@ export default function App() {
               <Route path="devoirs" element={<Homework />} />
               <Route path="plages" element={<Periods />} />
               <Route path="comptes" element={<Accounts />} />
-              {['inscription', 'configuration'].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}
+              <Route path="inscription" element={<Navigate to="/" replace />} />
               <Route path="*" element={<EmptyState icon={MapPinOff} title="Cette page n'existe pas" action={<Link to="/" className="btn-primary">Retour au tableau de bord</Link>} />} />
             </Route>
           </Routes>
